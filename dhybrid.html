@@ -1,0 +1,3102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Rabies Vaccination Campaign Dashboard - ToCAWI</title>
+    <link rel="icon" type="image/png" href="favicon.png">
+    <link rel="apple-touch-icon" href="favicon.png">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700;900&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            /* Global / Reference Header & Footer Palette */
+            --clr-blue-primary: #3A5CBF;
+            --clr-blue-deep: #3A5CBF;
+            --clr-orange-accent: #e07a41;
+            --clr-bg-cream: #f6f5f0;
+            --clr-bg-white: #ffffff;
+            --clr-text-dark: #333333;
+            --clr-text-muted: #666666;
+
+            --ff-body: 'Inter', sans-serif;
+            --ff-heading: Georgia, 'Times New Roman', serif;
+            --ff-accent: 'Orbitron', sans-serif;
+
+            --max-content-width: 1200px;
+            --header-height: 110px;
+            --header-mobile-height: 95px;
+
+            /* Dashboard Specific Palette */
+            --tocawi-orange: #dc640d;
+            --tocawi-orange-hover: #c5570b;
+            --tocawi-green: #457a00;
+            --tocawi-green-hover: #3b6800;
+            --tocawi-blue: #3a5cbf;
+            --tocawi-blue-hover: #2f4ca8;
+            --dark: #1e293b;
+            --bg: #f6f4ee;
+            --surface: #ffffff;
+            --surface-alt: #f8fafc;
+            --border: #cbd5e1;
+            --border-light: #e2e8f0;
+            --text: #4a4a4a;
+            --text-secondary: #555555;
+            --red: #dc2626;
+            --red-bg: #ffe4e6;
+            --red-text: #9f1239;
+            --radius: 12px;
+            --shadow: 0 4px 15px rgba(0, 0, 0, 0.06);
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        html {
+            scroll-behavior: smooth;
+            width: 100%;
+            overflow-x: hidden;
+        }
+
+        body {
+            font-family: var(--ff-body);
+            background-color: var(--bg);
+            color: var(--text);
+            line-height: 1.6;
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+            width: 100%;
+            overflow-x: hidden;
+            padding-top: var(--header-height);
+        }
+
+        img {
+            max-width: 100%;
+            display: block;
+        }
+
+        a {
+            text-decoration: none;
+            color: inherit;
+            transition: color 0.25s ease, background-color 0.25s ease, border-color 0.25s ease;
+        }
+
+        /* ==========================================================================
+           EXACT REFERENCE HEADER & NAVIGATION BAR (FIXED ON ALL DISPLAYS)
+           ========================================================================== */
+        .site-header {
+            background-color: var(--clr-bg-white);
+            height: var(--header-height);
+            width: 100%;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            z-index: 995;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.04);
+            transition: height 0.25s ease, box-shadow 0.25s ease, background-color 0.25s ease;
+        }
+
+        .site-header.is-scrolled {
+            background-color: rgba(255, 255, 255, 0.98);
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
+        }
+
+        .header-container {
+            max-width: var(--max-content-width);
+            margin: 0 auto;
+            height: 100%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0 24px;
+        }
+
+        .logo-area {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex-shrink: 0;
+        }
+
+        .header-logo-img {
+            height: 80px;
+            width: auto;
+            object-fit: contain;
+            transition: height 0.25s ease;
+        }
+
+        .logo-text {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: flex-start;
+        }
+
+        .logo-text h1 {
+            font-family: var(--ff-heading);
+            font-weight: 700;
+            font-size: 47px;
+            color: #000000;
+            line-height: 0.95;
+            margin: 0;
+            letter-spacing: -0.5px;
+            transition: font-size 0.25s ease;
+        }
+
+        .logo-text p {
+            font-family: var(--ff-heading);
+            font-weight: 700;
+            font-size: 10px;
+            color: #000000;
+            margin-top: 4px;
+            line-height: 1.1;
+            white-space: nowrap;
+            transition: font-size 0.25s ease, margin-top 0.25s ease;
+        }
+
+        .site-header.is-scrolled .header-logo-img {
+            height: 64px;
+        }
+
+        .site-header.is-scrolled .logo-text h1 {
+            font-size: 38px;
+        }
+
+        .site-header.is-scrolled .logo-text p {
+            font-size: 9.5px;
+            margin-top: 3px;
+        }
+
+        .desktop-nav {
+            display: flex;
+            align-items: center;
+            gap: 22px;
+        }
+
+        .nav-link {
+            font-size: 14px;
+            font-weight: 500;
+            color: var(--clr-blue-primary);
+            position: relative;
+            padding: 4px 0;
+            white-space: nowrap;
+        }
+
+        .nav-link:hover,
+        .nav-link.active {
+            color: var(--clr-blue-deep);
+        }
+
+        .nav-link.active {
+            text-decoration: underline;
+        }
+
+        .menu-toggle {
+            display: none;
+            flex-direction: column;
+            justify-content: space-between;
+            width: 28px;
+            height: 18px;
+            background: transparent;
+            border: none;
+            cursor: pointer;
+            padding: 0;
+            z-index: 101;
+            flex-shrink: 0;
+        }
+
+        .hamburger-bar {
+            width: 100%;
+            height: 2px;
+            background-color: var(--clr-blue-primary);
+            transition: all 0.3s ease;
+        }
+
+        /* Full-Screen Mobile Navigation Overlay */
+        .mobile-nav-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background-color: var(--clr-bg-white);
+            z-index: 1000;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            transform: translateX(100%);
+            transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .mobile-nav-overlay.is-active {
+            transform: translateX(0);
+        }
+
+        .close-menu {
+            position: absolute;
+            top: 24px;
+            right: 24px;
+            background: transparent;
+            border: none;
+            cursor: pointer;
+        }
+
+        .xmark-icon {
+            font-size: 2.2rem;
+            color: var(--clr-blue-primary);
+        }
+
+        .mobile-nav-links {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 25px;
+        }
+
+        .mobile-link {
+            font-size: 14px;
+            font-weight: 500;
+            color: var(--clr-blue-primary);
+        }
+
+        .mobile-link.active {
+            text-decoration: underline;
+        }
+
+        /* ==========================================================================
+           DASHBOARD WORKSPACE & CONTAINED SCROLLABLE COMPONENTS
+           ========================================================================== */
+        .main-wrapper {
+            max-width: 1380px;
+            margin: 24px auto;
+            padding: 0 20px;
+            width: 100%;
+            min-width: 0;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            flex-grow: 1;
+        }
+
+        .hero-banner {
+            background: linear-gradient(135deg, var(--tocawi-blue) 0%, #254090 100%);
+            color: #ffffff;
+            padding: 24px 30px;
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 15px;
+            width: 100%;
+            min-width: 0;
+        }
+
+        .hero-banner h2 { font-size: 1.4rem; font-weight: 700; margin-bottom: 4px; }
+        .hero-banner p { font-size: 0.85rem; opacity: 0.92; }
+
+        .header-controls {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .status-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            padding: 6px 12px;
+            border-radius: 999px;
+            background-color: rgba(255, 255, 255, 0.15);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+        }
+
+        .dot { width: 8px; height: 8px; border-radius: 50%; background-color: #34d399; }
+
+        .btn-header {
+            background-color: #ffffff;
+            color: var(--tocawi-blue);
+            border: none;
+            font-weight: 700;
+            font-size: 0.78rem;
+            padding: 8px 14px;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        .btn-header:hover { background-color: #f1f5f9; }
+
+        .btn-header-outline {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            background-color: transparent;
+            color: #ffffff;
+            border: 1px solid rgba(255, 255, 255, 0.5);
+            font-weight: 600;
+            font-size: 0.75rem;
+            padding: 7px 12px;
+            border-radius: 8px;
+            cursor: pointer;
+        }
+        .btn-header-outline:hover { background-color: rgba(255, 255, 255, 0.15); }
+
+        /* Auth & Approval Bar */
+        .auth-bar {
+            background: var(--surface);
+            padding: 14px 20px;
+            border-radius: var(--radius);
+            border: 1px solid var(--border-light);
+            box-shadow: var(--shadow);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+
+        .auth-status-group {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+            font-size: 0.82rem;
+        }
+
+        .auth-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 4px 10px;
+            border-radius: 999px;
+            font-size: 0.73rem;
+            font-weight: 700;
+        }
+
+        .auth-badge.authed { background: #d1fae5; color: #047857; }
+        .auth-badge.guest { background: #fef3c7; color: #92400e; }
+
+        .btn-auth {
+            background-color: var(--tocawi-blue);
+            color: #ffffff;
+            border: none;
+            font-size: 0.76rem;
+            font-weight: 700;
+            padding: 7px 13px;
+            border-radius: 8px;
+            cursor: pointer;
+        }
+        .btn-auth:hover { background-color: var(--tocawi-blue-hover); }
+
+        .btn-auth-secondary {
+            background-color: var(--surface-alt);
+            color: var(--text);
+            border: 1px solid var(--border);
+            font-size: 0.76rem;
+            font-weight: 700;
+            padding: 7px 12px;
+            border-radius: 8px;
+            cursor: pointer;
+        }
+        .btn-auth-secondary:hover { background-color: #f1f5f9; }
+
+        .approval-wait-banner {
+            background: #eff6ff;
+            border: 1px solid #93c5fd;
+            color: #1e3a8a;
+            padding: 12px 18px;
+            border-radius: var(--radius);
+            font-size: 0.82rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .approval-wait-banner.denied {
+            background: var(--red-bg);
+            border-color: #fca5a5;
+            color: var(--red-text);
+        }
+
+        .approval-wait-banner.approved {
+            background: #d1fae5;
+            border-color: #6ee7b7;
+            color: #065f46;
+        }
+
+        /* Auth Modal */
+        .modal-backdrop {
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.55);
+            z-index: 1200;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+        }
+
+        .modal-card {
+            background: var(--surface);
+            border-radius: var(--radius);
+            border: 1px solid var(--border-light);
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.2);
+            max-width: 440px;
+            width: 100%;
+            padding: 24px;
+        }
+
+        .modal-card h3 {
+            font-size: 1.1rem;
+            color: var(--dark);
+            margin-bottom: 6px;
+        }
+
+        .modal-card p {
+            font-size: 0.78rem;
+            color: var(--clr-text-muted);
+            margin-bottom: 14px;
+        }
+
+        .modal-actions {
+            display: flex;
+            gap: 10px;
+            justify-content: flex-end;
+            margin-top: 16px;
+        }
+
+        .county-switcher-bar {
+            background: var(--surface);
+            padding: 14px 20px;
+            border-radius: var(--radius);
+            border: 1px solid var(--border-light);
+            box-shadow: var(--shadow);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 14px;
+        }
+
+        .county-switcher-left {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+            flex: 1 1 320px;
+        }
+
+        .county-switcher-left label {
+            margin: 0;
+            font-size: 0.82rem;
+            font-weight: 700;
+            color: var(--text);
+            white-space: nowrap;
+        }
+
+        .county-switcher-left select {
+            max-width: 300px;
+            padding: 8px 12px;
+            font-size: 0.85rem;
+            font-weight: 600;
+        }
+
+        .county-location-meta {
+            font-size: 0.78rem;
+            color: var(--clr-text-muted);
+        }
+
+        .kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 14px;
+            width: 100%;
+            min-width: 0;
+        }
+
+        .kpi-card {
+            background: var(--surface);
+            padding: 18px;
+            border-radius: var(--radius);
+            border: 1px solid var(--border-light);
+            box-shadow: var(--shadow);
+            min-width: 0;
+        }
+
+        .kpi-title {
+            font-size: 0.7rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--clr-text-muted);
+        }
+
+        .kpi-num {
+            font-size: 1.8rem;
+            font-weight: 800;
+            margin-top: 4px;
+            color: var(--text);
+        }
+
+        .kpi-sub { font-size: 0.72rem; color: var(--clr-text-muted); margin-top: 2px; }
+
+        .c-green { color: var(--tocawi-green); }
+        .c-orange { color: var(--tocawi-orange); }
+        .c-blue { color: var(--tocawi-blue); }
+
+        .ward-strip {
+            background: var(--surface);
+            padding: 16px 20px;
+            border-radius: var(--radius);
+            border: 1px solid var(--border-light);
+            box-shadow: var(--shadow);
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            width: 100%;
+            min-width: 0;
+        }
+
+        .ward-strip-top {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid var(--border-light);
+        }
+
+        .ward-strip-controls {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .ward-strip-controls label {
+            margin: 0;
+            font-size: 0.75rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            color: var(--text-secondary);
+            white-space: nowrap;
+        }
+
+        .ward-strip-controls select {
+            width: auto;
+            min-width: 240px;
+            padding: 7px 12px;
+            font-size: 0.82rem;
+            font-weight: 600;
+        }
+
+        .ward-strip-label {
+            font-size: 0.78rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            color: var(--text-secondary);
+        }
+
+        .ward-pills {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .ward-pill {
+            background: var(--surface-alt);
+            border: 1px solid var(--border-light);
+            padding: 6px 12px;
+            border-radius: 8px;
+            font-size: 0.78rem;
+            color: var(--text-secondary);
+        }
+
+        .ward-pill strong { color: var(--tocawi-green); margin-left: 4px; }
+
+        .workspace {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr);
+            gap: 20px;
+            width: 100%;
+            min-width: 0;
+        }
+
+        @media (min-width: 1080px) {
+            .workspace {
+                grid-template-columns: 480px minmax(0, 1fr);
+                align-items: start;
+            }
+        }
+
+        .panel {
+            background: var(--surface);
+            border-radius: var(--radius);
+            border: 1px solid var(--border-light);
+            box-shadow: var(--shadow);
+            padding: 24px;
+            width: 100%;
+            min-width: 0;
+            overflow: hidden;
+        }
+
+        .panel-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding-bottom: 12px;
+            margin-bottom: 18px;
+            border-bottom: 1px solid var(--border-light);
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .panel-header h2 { font-size: 1.05rem; font-weight: 700; color: var(--text); }
+
+        .scroll-hint {
+            font-size: 0.7rem;
+            font-weight: 600;
+            color: var(--clr-text-muted);
+            background: var(--surface-alt);
+            border: 1px solid var(--border-light);
+            padding: 3px 8px;
+            border-radius: 6px;
+        }
+
+        .form-scroll {
+            width: 100%;
+            max-height: 680px;
+            overflow-y: auto;
+            overflow-x: auto;
+            padding-right: 4px;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        .form-scroll-inner {
+            min-width: 310px;
+        }
+
+        .edit-banner {
+            display: none;
+            background-color: #fef3c7;
+            color: #92400e;
+            border: 1px solid #fcd34d;
+            padding: 8px 12px;
+            border-radius: 8px;
+            font-size: 0.78rem;
+            font-weight: 600;
+            margin-bottom: 14px;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .edit-banner.active { display: flex; }
+
+        .btn-cancel-edit {
+            background: none;
+            border: none;
+            color: #92400e;
+            text-decoration: underline;
+            font-weight: 700;
+            cursor: pointer;
+            font-size: 0.75rem;
+        }
+
+        .section-tag {
+            font-size: 0.7rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--tocawi-orange);
+            margin: 16px 0 10px 0;
+            padding-bottom: 4px;
+            border-bottom: 1px dashed var(--border-light);
+        }
+        .section-tag:first-of-type { margin-top: 0; }
+
+        .optional-badge {
+            font-size: 0.65rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            background: var(--surface-alt);
+            color: var(--clr-text-muted);
+            border: 1px solid var(--border);
+            padding: 1px 6px;
+            border-radius: 999px;
+            margin-left: 6px;
+            vertical-align: middle;
+        }
+
+        .grid-2 {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr);
+            gap: 12px;
+            margin-bottom: 12px;
+        }
+        @media (min-width: 520px) {
+            .grid-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        }
+
+        .field { margin-bottom: 12px; min-width: 0; }
+        .grid-2 .field { margin-bottom: 0; }
+
+        label {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-size: 0.76rem;
+            font-weight: 600;
+            color: var(--text-secondary);
+            margin-bottom: 4px;
+            gap: 6px;
+        }
+
+        .req { color: var(--red); margin-left: 2px; }
+
+        .mini-link {
+            background: none;
+            border: none;
+            color: var(--tocawi-blue);
+            font-size: 0.7rem;
+            font-weight: 700;
+            cursor: pointer;
+            text-decoration: underline;
+            white-space: nowrap;
+        }
+
+        input[type="text"], input[type="tel"], input[type="password"], input[type="date"], select, textarea {
+            width: 100%;
+            min-width: 0;
+            padding: 9px 12px;
+            font-size: 0.85rem;
+            font-family: inherit;
+            color: var(--text);
+            background-color: #ffffff;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        input[readonly] { background-color: var(--surface-alt); color: var(--text-secondary); font-weight: 600; }
+        input:focus, select:focus, textarea:focus { border-color: var(--tocawi-blue); box-shadow: 0 0 0 3px rgba(58, 92, 191, 0.15); }
+        .hidden { display: none !important; }
+
+        .gps-panel {
+            background-color: var(--surface-alt);
+            border: 1px solid var(--border-light);
+            border-radius: 8px;
+            padding: 12px;
+            margin-bottom: 12px;
+            min-width: 0;
+        }
+
+        .gps-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; gap: 8px; flex-wrap: wrap; }
+        .gps-top span { font-size: 0.76rem; font-weight: 700; color: var(--text-secondary); }
+
+        .gps-btn-group {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+
+        .btn-gps {
+            background-color: var(--tocawi-green);
+            color: #ffffff;
+            border: none;
+            font-size: 0.74rem;
+            font-weight: 700;
+            padding: 6px 11px;
+            border-radius: 6px;
+            cursor: pointer;
+            white-space: nowrap;
+            transition: background 0.2s;
+        }
+        .btn-gps:hover { background-color: var(--tocawi-green-hover); }
+
+        .btn-pin {
+            background-color: var(--tocawi-orange);
+            color: #ffffff;
+            border: none;
+            font-size: 0.74rem;
+            font-weight: 700;
+            padding: 6px 11px;
+            border-radius: 6px;
+            cursor: pointer;
+            white-space: nowrap;
+            transition: background 0.2s;
+        }
+        .btn-pin:hover { background-color: var(--tocawi-orange-hover); }
+        .btn-pin.is-open { background-color: var(--dark); }
+
+        .gps-coords {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 72px;
+            gap: 8px;
+        }
+        .gps-coords input { font-size: 0.78rem; padding: 7px 8px; font-family: monospace; min-width: 0; }
+        .gps-msg { font-size: 0.71rem; color: var(--clr-text-muted); margin-top: 6px; }
+
+        /* Pop-Down Pin Picker Map */
+        .pin-map-drawer {
+            margin-top: 10px;
+            padding-top: 10px;
+            border-top: 1px dashed var(--border);
+        }
+
+        .pin-map-toolbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            margin-bottom: 8px;
+            flex-wrap: wrap;
+            font-size: 0.72rem;
+            color: var(--text-secondary);
+        }
+
+        .btn-pin-sub {
+            background-color: #ffffff;
+            color: var(--text);
+            border: 1px solid var(--border);
+            font-size: 0.7rem;
+            font-weight: 700;
+            padding: 4px 9px;
+            border-radius: 6px;
+            cursor: pointer;
+            white-space: nowrap;
+        }
+        .btn-pin-sub:hover { background-color: #f1f5f9; }
+
+        #pinPickerMap {
+            height: 230px;
+            width: 100%;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+            cursor: crosshair;
+            z-index: 1;
+        }
+
+        .custom-orange-pin {
+            background: transparent;
+            border: none;
+        }
+
+        .btn-group { display: flex; flex-direction: column; gap: 8px; margin-top: 16px; }
+        @media (min-width: 520px) { .btn-group { flex-direction: row; } }
+
+        .btn {
+            flex: 1;
+            padding: 12px 14px;
+            border: none;
+            border-radius: 8px;
+            font-size: 0.84rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .btn-save { background-color: var(--tocawi-green); color: #ffffff; }
+        .btn-save:hover { background-color: var(--tocawi-green-hover); }
+
+        .btn-add-another { background-color: var(--dark); color: #ffffff; font-size: 0.78rem; }
+        .btn-add-another:hover { background-color: #0f172a; }
+
+        .filter-bar {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 14px;
+            width: 100%;
+            min-width: 0;
+        }
+        .filter-bar input { flex: 1 1 180px; min-width: 0; padding: 8px 11px; font-size: 0.8rem; }
+        .filter-bar select { flex: 1 1 130px; min-width: 0; padding: 8px 10px; font-size: 0.8rem; }
+
+        .table-scroll {
+            width: 100%;
+            max-width: 100%;
+            max-height: 450px;
+            overflow-x: auto;
+            overflow-y: auto;
+            border: 1px solid var(--border-light);
+            border-radius: 8px;
+            -webkit-overflow-scrolling: touch;
+        }
+        table {
+            width: 100%;
+            min-width: 780px;
+            border-collapse: collapse;
+            font-size: 0.79rem;
+            text-align: left;
+        }
+        thead {
+            background-color: var(--surface-alt);
+            border-bottom: 1px solid var(--border-light);
+            position: sticky;
+            top: 0;
+            z-index: 10;
+        }
+        th {
+            padding: 11px;
+            font-size: 0.69rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            color: var(--text-secondary);
+            white-space: nowrap;
+            background-color: var(--surface-alt);
+        }
+        td {
+            padding: 11px;
+            border-bottom: 1px solid var(--border-light);
+            vertical-align: top;
+        }
+        tbody tr:hover { background-color: #f8fafc; }
+
+        .t-bold { font-weight: 700; color: var(--text); white-space: nowrap; }
+        .t-sub { font-size: 0.73rem; color: var(--clr-text-muted); }
+        .t-desc { max-width: 210px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .t-mono { font-family: monospace; font-size: 0.71rem; color: var(--text-secondary); white-space: nowrap; }
+
+        .pill { display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 0.69rem; font-weight: 700; white-space: nowrap; }
+        .pill-vaccinated { background: #d1fae5; color: #047857; }
+        .pill-pending { background: #fef3c7; color: #92400e; }
+        .pill-booster { background: #dbeafe; color: #1e40af; }
+        .pill-deferred { background: #ffe4e6; color: #9f1239; }
+        .pill-sterile { background: #ede9fe; color: #5b21b6; margin-top: 4px; }
+
+        .row-actions { display: flex; gap: 8px; justify-content: flex-end; white-space: nowrap; }
+        .btn-act { background: none; border: none; font-size: 0.74rem; font-weight: 700; cursor: pointer; }
+        .btn-edit { color: var(--tocawi-blue); }
+        .btn-del { color: var(--red); }
+
+        .map-panel {
+            margin-top: 20px;
+            background: var(--surface);
+            padding: 20px;
+            border-radius: var(--radius);
+            border: 1px solid var(--border-light);
+            box-shadow: var(--shadow);
+            width: 100%;
+            min-width: 0;
+        }
+        #map { height: 350px; width: 100%; border-radius: 8px; border: 1px solid var(--border); margin-top: 12px; }
+
+        /* ==========================================================================
+           EXACT REFERENCE FOOTER & BACK TO TOP BUTTON
+           ========================================================================== */
+        .site-footer {
+            background-color: var(--clr-bg-white);
+            padding: 60px 0 0 0;
+            text-align: center;
+            margin-top: auto;
+        }
+
+        .footer-container {
+            max-width: 600px;
+            margin: 0 auto;
+            padding: 0 24px 40px 24px;
+        }
+
+        .footer-branding {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            margin-bottom: 24px;
+        }
+
+        .footer-logo-img {
+            height: 100px;
+            width: auto;
+            margin-bottom: 15px;
+        }
+
+        .footer-logo-title {
+            font-family: var(--ff-heading);
+            font-size: 2.6rem;
+            font-weight: 900;
+            color: #000000;
+            line-height: 1.0;
+        }
+
+        .footer-logo-sub {
+            font-family: var(--ff-heading);
+            font-weight: 700;
+            font-size: 0.9rem;
+            color: #000000;
+            margin-top: 6px;
+        }
+
+        .footer-contact-details {
+            color: var(--clr-text-muted);
+            font-size: 1rem;
+            line-height: 1.6;
+            margin-bottom: 30px;
+        }
+
+        .footer-email {
+            color: var(--clr-text-muted);
+        }
+
+        .footer-email:hover {
+            color: var(--clr-blue-primary);
+        }
+
+        .footer-social-wrapper {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 14px;
+            margin-bottom: 30px;
+        }
+
+        .social-icon {
+            width: 42px;
+            height: 42px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--clr-bg-white);
+            font-size: 1.15rem;
+        }
+
+        .social-icon.facebook  { background-color: #0078ff; }
+        .social-icon.instagram { background-color: #e1306c; }
+        .social-icon.youtube   { background-color: #ff0000; }
+        .social-icon.linkedin  { background-color: #0077b5; }
+        .social-icon.tiktok    { background-color: #000000; }
+        .social-icon.x-twitter {
+            background-color: #111111;
+            border: 1px solid rgba(255,255,255,0.2);
+        }
+
+        .social-icon:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 10px rgba(0,0,0,0.15);
+        }
+
+        .footer-copyright {
+            color: var(--clr-orange-accent);
+            font-size: 0.95rem;
+            font-weight: 500;
+        }
+
+        .footer-accent-line {
+            height: 4px;
+            background-color: #4b8f24;
+            width: 100%;
+        }
+
+        .floating-top-btn {
+            position: fixed;
+            bottom: 30px;
+            right: 30px;
+            width: 50px;
+            height: 50px;
+            background-color: var(--clr-orange-accent);
+            color: var(--clr-bg-white);
+            border: none;
+            border-radius: 50%;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2rem;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+            z-index: 99;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.3s ease, visibility 0.3s ease, background-color 0.2s ease, transform 0.2s ease;
+        }
+
+        .floating-top-btn.visible {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .floating-top-btn:hover {
+            background-color: #cd672e;
+            transform: translateY(-3px);
+        }
+
+        /* ==========================================================================
+           RESPONSIVE MEDIA QUERIES
+           ========================================================================== */
+        @media (max-width: 768px) {
+            body {
+                padding-top: var(--header-mobile-height);
+            }
+
+            .site-header {
+                height: var(--header-mobile-height);
+            }
+
+            .header-container {
+                position: relative;
+            }
+
+            .desktop-nav {
+                display: none;
+            }
+
+            .menu-toggle {
+                display: flex;
+            }
+
+            .header-logo-img {
+                height: 80px;
+            }
+
+            .site-header.is-scrolled .header-logo-img {
+                height: 62px;
+            }
+
+            .logo-area {
+                display: flex;
+                align-items: center;
+            }
+
+            .logo-text {
+                position: absolute;
+                left: 50%;
+                transform: translateX(-50%);
+                display: flex;
+                flex-direction: column;
+                align-items: center;
+                text-align: center;
+            }
+
+            .logo-text h1 {
+                font-size: 47px;
+                letter-spacing: -0.5px;
+                margin-right: 0;
+                line-height: 0.95;
+            }
+
+            .site-header.is-scrolled .logo-text h1 {
+                font-size: 36px;
+            }
+
+            .logo-text p {
+                font-size: 10px;
+                margin-top: 4px;
+                white-space: nowrap;
+                word-spacing: 0;
+                margin-right: 0;
+            }
+
+            .site-header.is-scrolled .logo-text p {
+                font-size: 9px;
+                margin-top: 3px;
+            }
+
+            .floating-top-btn {
+                bottom: 20px;
+                right: 20px;
+                width: 44px;
+                height: 44px;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .header-logo-img {
+                height: 64px;
+            }
+
+            .site-header.is-scrolled .header-logo-img {
+                height: 54px;
+            }
+
+            .logo-text {
+                left: 52%;
+                max-width: calc(100% - 118px);
+            }
+
+            .logo-text h1 {
+                font-size: 36px;
+            }
+
+            .site-header.is-scrolled .logo-text h1 {
+                font-size: 30px;
+            }
+
+            .logo-text p {
+                font-size: 8.5px;
+            }
+
+            .site-header.is-scrolled .logo-text p {
+                font-size: 8px;
+            }
+        }
+
+        @media (max-width: 375px) {
+            .header-container {
+                padding: 0 12px;
+            }
+
+            .logo-text {
+                left: 53%;
+                max-width: calc(100% - 102px);
+            }
+
+            .logo-text h1 {
+                font-size: 32px;
+            }
+
+            .site-header.is-scrolled .logo-text h1 {
+                font-size: 27px;
+            }
+
+            .logo-text p {
+                font-size: 7.5px;
+            }
+
+            .site-header.is-scrolled .logo-text p {
+                font-size: 7px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Header / Navigation Bar -->
+    <header class="site-header" id="siteHeader">
+        <div class="header-container">
+            <a href="index.html" class="logo-area">
+                <img src="images/logo.png" alt="ToCAWI Logo" class="header-logo-img">
+                <div class="logo-text">
+                    <h1>ToCAWI</h1>
+                    <p>Tails of Care Animal Welfare Initiative</p>
+                </div>
+            </a>
+
+            <!-- Desktop Navigation Links -->
+            <nav class="desktop-nav">
+                <a href="index.html" class="nav-link active">Dashboard</a>
+                <a href="#" class="nav-link">About Us</a>
+                <a href="#" class="nav-link">Our Programs</a>
+                <a href="#" class="nav-link">Get Involved</a>
+                <a href="#" class="nav-link">Blog</a>
+                <a href="#" class="nav-link">Our Partners & Team</a>
+                <a href="#" class="nav-link">Contact Us</a>
+                <a href="#" class="nav-link">Emergency Info</a>
+            </nav>
+
+            <!-- Hamburger Button for Mobile Menu -->
+            <button class="menu-toggle" id="menuToggle" aria-label="Open Navigation Menu">
+                <span class="hamburger-bar"></span>
+                <span class="hamburger-bar"></span>
+                <span class="hamburger-bar"></span>
+            </button>
+        </div>
+    </header>
+
+    <!-- Full-Screen Mobile Navigation Overlay -->
+    <div class="mobile-nav-overlay" id="mobileNav">
+        <button class="close-menu" id="menuClose" aria-label="Close Navigation Menu">
+            <i class="fa-solid xmark-icon fa-xmark"></i>
+        </button>
+        <nav class="mobile-nav-links">
+            <a href="index.html" class="mobile-link active">Dashboard</a>
+            <a href="#" class="mobile-link">About Us</a>
+            <a href="#" class="mobile-link">Our Programs</a>
+            <a href="#" class="mobile-link">Get Involved</a>
+            <a href="#" class="mobile-link">Blog</a>
+            <a href="#" class="mobile-link">Our Partners & Team</a>
+            <a href="#" class="mobile-link">Contact Us</a>
+            <a href="#" class="mobile-link">Emergency Info</a>
+        </nav>
+    </div>
+
+    <!-- Main Dashboard Container -->
+    <main class="main-wrapper">
+
+        <!-- Hero Banner -->
+        <div class="hero-banner">
+            <div>
+                <h2 id="campaignTitle">Rabies Vaccination Campaign — All Kenya Counties</h2>
+                <p id="campaignSubtitle">Directorate of Veterinary Services &bull; Field Data Collection System</p>
+            </div>
+            <div class="header-controls">
+                <span class="status-pill"><span class="dot"></span> <span id="syncStatus">Connected</span></span>
+                <button type="button" class="btn-header-outline" onclick="triggerCountyRefresh()">&#8635; Refresh Data</button>
+                <a href="analysis.html" class="btn-header-outline">Analysis</a>
+                <button type="button" class="btn-header" onclick="exportCSV()">&#11015; Export CSV</button>
+            </div>
+        </div>
+
+        <!-- Authentication & Email Approval Bar -->
+        <section class="auth-bar" aria-label="Officer Authentication">
+            <div class="auth-status-group">
+                <span id="authBadge" class="auth-badge guest"><i class="fa-solid fa-lock"></i> Read-Only / Sign In Required for Sync</span>
+                <span id="authUserSummary" class="county-location-meta">SHA-256 credentials + YES/NO email approval (thetailsofcare@gmail.com)</span>
+            </div>
+            <div class="header-controls">
+                <button type="button" id="btnOpenLogin" class="btn-auth" onclick="openAuthModal()">Sign In (SHA-256)</button>
+                <button type="button" id="btnLogout" class="btn-auth-secondary hidden" onclick="logoutAuth()">Sign Out</button>
+            </div>
+        </section>
+
+        <!-- Live YES/NO Email Approval Waiting Status Banner -->
+        <div id="approvalBanner" class="approval-wait-banner hidden" role="status" aria-live="polite">
+            <div id="approvalBannerText">Waiting for YES/NO approval email...</div>
+            <button type="button" class="btn-auth-secondary" onclick="cancelPendingChallenge()">Cancel Wait</button>
+        </div>
+
+        <!-- County Selection & Automatic Refresh Bar -->
+        <section class="county-switcher-bar" aria-label="County Data Selector">
+            <div class="county-switcher-left">
+                <label for="activeCountySelect">Active County Data View:</label>
+                <select id="activeCountySelect" onchange="onCountySelectionChange()">
+                    <option value="">Loading 47 counties…</option>
+                </select>
+            </div>
+            <div id="locationHierarchyStatus" class="county-location-meta">
+                Loading Kenya administrative locations (47 counties, 290 sub-counties/constituencies, 1,450 wards)…
+            </div>
+        </section>
+
+        <!-- KPIs -->
+        <section class="kpi-grid">
+            <div class="kpi-card">
+                <div class="kpi-title">Total Dogs Recorded</div>
+                <div id="kpiTotal" class="kpi-num">0</div>
+                <div id="kpiScopeSub" class="kpi-sub">Selected county view</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-title">Vaccinated</div>
+                <div id="kpiVaccinated" class="kpi-num c-green">0</div>
+                <div class="kpi-sub">Immunized this drive</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-title">Pending / Booster Due</div>
+                <div id="kpiPending" class="kpi-num c-orange">0</div>
+                <div class="kpi-sub">Requires follow-up</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-title">Deferred</div>
+                <div id="kpiDeferred" class="kpi-num">0</div>
+                <div class="kpi-sub">Sick / Pregnant / Underage</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-title">Vaccination Coverage</div>
+                <div id="kpiCoverage" class="kpi-num c-blue">0%</div>
+                <div class="kpi-sub">Target: &ge; 70% WHO threshold</div>
+            </div>
+        </section>
+
+        <!-- Ward / Sub-County Breakdown Strip -->
+        <section class="ward-strip">
+            <div class="ward-strip-top">
+                <span id="breakdownStripLabel" class="ward-strip-label">Ward Breakdown:</span>
+                <div class="ward-strip-controls">
+                    <label for="breakdownSubcountySelect">Sub-County:</label>
+                    <select id="breakdownSubcountySelect"
+                            onchange="onBreakdownSubcountyChange(this.value)"
+                            oninput="onBreakdownSubcountyChange(this.value)"
+                            onkeyup="onBreakdownSubcountyChange(this.value)">
+                        <option value="">All Sub-Counties in County</option>
+                    </select>
+                </div>
+            </div>
+            <div id="wardBreakdownPills" class="ward-pills">
+                <span class="ward-pill">Select a county to view wards</span>
+            </div>
+        </section>
+
+        <div class="workspace">
+            <!-- Form Panel -->
+            <section class="panel">
+                <div class="panel-header">
+                    <h2 id="formHeading">Record Homestead &amp; Dog</h2>
+                    <span class="scroll-hint">&#8597; Scrollable Form</span>
+                </div>
+
+                <div class="form-scroll">
+                    <div class="form-scroll-inner">
+                        <div id="editBanner" class="edit-banner">
+                            <span>Editing existing record</span>
+                            <button type="button" class="btn-cancel-edit" onclick="cancelEdit()">Cancel Edit</button>
+                        </div>
+
+                        <form id="campaignForm">
+                            <input type="hidden" id="editingId" value="" />
+
+                            <div class="section-tag">1. Administrative Location (Kenya Divisions)</div>
+
+                            <div class="grid-2">
+                                <div class="field">
+                                    <label for="formCounty">County <span class="req">*</span></label>
+                                    <select id="formCounty" required onchange="handleFormCountyChange()">
+                                        <option value="">Loading counties…</option>
+                                    </select>
+                                </div>
+                                <div class="field">
+                                    <label for="subcounty">Sub-County / Constituency <span class="req">*</span></label>
+                                    <select id="subcounty" required onchange="handleSubcountyChange()">
+                                        <option value="">Select a county first</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div class="grid-2">
+                                <div class="field">
+                                    <label for="ward">Ward <span class="req">*</span></label>
+                                    <select id="ward" required onchange="handleWardChange()">
+                                        <option value="">Select a sub-county first</option>
+                                    </select>
+                                </div>
+                                <div class="field">
+                                    <label for="location">Location / Sub-Location <span class="req">*</span></label>
+                                    <select id="location" required onchange="handleLocationChange()">
+                                        <option value="">Select or enter location</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div class="field">
+                                <label for="villageLandmark">Village / Nearest Landmark</label>
+                                <input type="text" id="villageLandmark" placeholder="e.g. Near Kambu Primary" />
+                            </div>
+
+                            <div id="customLocationWrap" class="field hidden">
+                                <label for="customLocation">Specify Custom Location <span class="req">*</span></label>
+                                <input type="text" id="customLocation" placeholder="Enter location or sub-location name" />
+                            </div>
+
+                            <div class="section-tag">2. Owner &amp; Homestead Geo Coordinates</div>
+
+                            <div class="grid-2">
+                                <div class="field">
+                                    <label for="ownerName">Name of Owner <span class="req">*</span></label>
+                                    <input type="text" id="ownerName" required placeholder="e.g. Mutua Musyoka" />
+                                </div>
+                                <div class="field">
+                                    <label for="ownerContact">Owner Contact <span class="req">*</span></label>
+                                    <input type="tel" id="ownerContact" required pattern="^(\+254|0)\d{9}$"
+                                        title="Enter a valid Kenyan mobile number (e.g. 0712345678 or +254712345678)"
+                                        placeholder="0712345678" />
+                                </div>
+                            </div>
+
+                            <div class="gps-panel">
+                                <div class="gps-top">
+                                    <span>Homestead GPS Coordinates <span class="req">*</span></span>
+                                    <div class="gps-btn-group">
+                                        <button type="button" class="btn-gps" onclick="captureGPS()">&#128205; Capture GPS</button>
+                                        <button type="button" id="btnTogglePinMap" class="btn-pin" onclick="togglePinPickerMap()">&#128506; Place Pin</button>
+                                    </div>
+                                </div>
+                                <div class="gps-coords">
+                                    <input type="text" id="latitude" required placeholder="Lat (-1.2921)" oninput="syncPinFromInputs()" />
+                                    <input type="text" id="longitude" required placeholder="Lng (36.8219)" oninput="syncPinFromInputs()" />
+                                    <input type="text" id="gpsAccuracy" readonly placeholder="Acc (m)" title="GPS accuracy in meters" />
+                                </div>
+                                <div id="gpsMsg" class="gps-msg">Tap Capture GPS or Place Pin on the map to set homestead coordinates.</div>
+
+                                <!-- Pop-Down Map for Pin Placement -->
+                                <div id="pinMapDrawer" class="pin-map-drawer hidden">
+                                    <div class="pin-map-toolbar">
+                                        <span>Click map or drag the pin to capture coords</span>
+                                        <button type="button" class="btn-pin-sub" onclick="centerPinMapOnDevice()">Center on Me</button>
+                                    </div>
+                                    <div id="pinPickerMap"></div>
+                                </div>
+                            </div>
+
+                            <div class="section-tag">3. Dog &amp; Vaccination Details</div>
+
+                            <div class="grid-2">
+                                <div class="field">
+                                    <label for="dogName">
+                                        <span>Name of Dog <span class="req">*</span></span>
+                                        <button type="button" class="mini-link" onclick="setUnnamedDog()">Set "Unnamed"</button>
+                                    </label>
+                                    <input type="text" id="dogName" required placeholder="e.g. Simba" />
+                                </div>
+                                <div class="field">
+                                    <label for="vaccinationStatus">Vaccination Status <span class="req">*</span></label>
+                                    <select id="vaccinationStatus" required onchange="handleStatusChange()">
+                                        <option value="Vaccinated">Vaccinated</option>
+                                        <option value="Pending">Pending</option>
+                                        <option value="Booster Due">Booster Due</option>
+                                        <option value="Deferred">Deferred (Sick/Pregnant)</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div class="field">
+                                <label for="dogDescription">Dog Description (Sex, Age, Breed, Coat Colour/Markings) <span class="req">*</span></label>
+                                <textarea id="dogDescription" rows="2" required placeholder="e.g. Adult Male, Local breed, Brown with white chest patch"></textarea>
+                            </div>
+
+                            <div class="grid-2">
+                                <div class="field">
+                                    <label for="certificateNo">Certificate No. <span id="certReqMark" class="req">*</span></label>
+                                    <input type="text" id="certificateNo" required placeholder="e.g. MKN-KE-00142" />
+                                </div>
+                                <div class="field">
+                                    <label for="vaccineBatchNo">Vaccine Batch No. (Sticky)</label>
+                                    <input type="text" id="vaccineBatchNo" placeholder="e.g. RAB-2026-09B" />
+                                </div>
+                            </div>
+
+                            <div class="section-tag">4. Sterilization Details <span class="optional-badge">Optional</span></div>
+
+                            <div class="grid-2">
+                                <div class="field">
+                                    <label for="sterilizationStatus">Sterilization Status</label>
+                                    <select id="sterilizationStatus" onchange="handleSterilizationChange()">
+                                        <option value="">Not Specified / None</option>
+                                        <option value="Sterilized">Sterilized (Spayed / Neutered)</option>
+                                        <option value="Intact">Intact (Not Sterilized)</option>
+                                        <option value="Scheduled">Scheduled for Sterilization</option>
+                                        <option value="Deferred">Deferred</option>
+                                    </select>
+                                </div>
+                                <div class="field">
+                                    <label for="sterilizationDate">Sterilization Date</label>
+                                    <input type="date" id="sterilizationDate" />
+                                </div>
+                            </div>
+
+                            <div class="grid-2">
+                                <div class="field">
+                                    <label for="sterilizationType">Procedure Type</label>
+                                    <select id="sterilizationType">
+                                        <option value="">-- Optional --</option>
+                                        <option value="Spay (Ovariohysterectomy)">Spay (Ovariohysterectomy)</option>
+                                        <option value="Neuter (Castration)">Neuter (Castration)</option>
+                                        <option value="Other">Other</option>
+                                    </select>
+                                </div>
+                                <div class="field">
+                                    <label for="sterilizationNotes">Sterilization Notes / Clinic</label>
+                                    <input type="text" id="sterilizationNotes" placeholder="Optional vet/clinic notes" />
+                                </div>
+                            </div>
+
+                            <div class="section-tag">5. Enumerator Attribution</div>
+
+                            <div class="field">
+                                <label for="recordedBy">Recorded By (Enumerator / Officer)</label>
+                                <input type="text" id="recordedBy" placeholder="e.g. Dr. Kamau / AHA Wambua" />
+                            </div>
+
+                            <div class="btn-group">
+                                <button type="submit" id="btnSubmit" class="btn btn-save">Save &amp; Sync Record</button>
+                                <button type="button" id="btnAddAnother" class="btn btn-add-another" onclick="saveAndAddAnotherDog()">
+                                    + Save &amp; Add Dog (Same Owner)
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Records & Search Panel -->
+            <section class="panel">
+                <div class="panel-header">
+                    <h2>Campaign Records (<span id="shownCount">0</span> of <span id="totalCountBadge">0</span>)</h2>
+                    <span class="scroll-hint">&#8596;&#8597; Scroll Table</span>
+                </div>
+
+                <div class="filter-bar">
+                    <input type="text" id="searchInput" oninput="renderTable()" placeholder="Search owner, contact, dog, village, cert, sterilization..." />
+                    <select id="filterSubcounty" onchange="handleFilterSubcountyChange()">
+                        <option value="">All Sub-Counties</option>
+                    </select>
+                    <select id="filterWard" onchange="renderTable()">
+                        <option value="">All Wards</option>
+                    </select>
+                    <select id="filterStatus" onchange="renderTable()">
+                        <option value="">All Statuses</option>
+                        <option value="Vaccinated">Vaccinated</option>
+                        <option value="Pending">Pending</option>
+                        <option value="Booster Due">Booster Due</option>
+                        <option value="Deferred">Deferred</option>
+                    </select>
+                </div>
+
+                <div class="table-scroll">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>County / Ward / Location</th>
+                                <th>Owner &amp; Contact</th>
+                                <th>Dog &amp; Description</th>
+                                <th>GPS Coordinates</th>
+                                <th>Status, Cert &amp; Sterilization</th>
+                                <th style="text-align: right;">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="recordsBody"></tbody>
+                    </table>
+                </div>
+            </section>
+        </div>
+
+        <!-- Geographic Distribution Map -->
+        <section class="map-panel">
+            <div class="panel-header">
+                <h2 id="mapHeading">Campaign Geographic Distribution</h2>
+            </div>
+            <div id="map"></div>
+        </section>
+
+    </main>
+
+    <!-- Username + SHA-256 Password Modal -->
+    <div id="authModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="authModalTitle">
+        <div class="modal-card">
+            <h3 id="authModalTitle">Officer Sign-In (SHA-256 + Email Approval)</h3>
+            <p>Password is hashed locally with SHA-256 before sending. Every login or write/delete requires a <strong>YES/NO</strong> approval sent to <strong>thetailsofcare@gmail.com</strong>.</p>
+            <form id="authLoginForm">
+                <div class="field">
+                    <label for="authUsername">Username <span class="req">*</span></label>
+                    <input type="text" id="authUsername" required autocomplete="username" placeholder="e.g. field_officer" />
+                </div>
+                <div class="field">
+                    <label for="authPassword">Password <span class="req">*</span></label>
+                    <input type="password" id="authPassword" required autocomplete="current-password" placeholder="Enter password" />
+                </div>
+                <div id="authModalError" class="gps-msg" style="color: var(--red); display: none;"></div>
+                <div class="modal-actions">
+                    <button type="button" class="btn-auth-secondary" onclick="closeAuthModal()">Cancel</button>
+                    <button type="submit" id="btnAuthSubmit" class="btn-auth">Request Login Approval</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Footer Area -->
+    <footer class="site-footer">
+        <div class="footer-container">
+            <!-- Footer Branding Identity -->
+            <div class="footer-branding">
+                <img src="images/logo.png" alt="ToCAWI Badge" class="footer-logo-img">
+                <h2 class="footer-logo-title">ToCAWI</h2>
+                <p class="footer-logo-sub">Tails of Care Animal Welfare Initiative</p>
+            </div>
+
+            <!-- Footer Contact Details -->
+            <div class="footer-contact-details">
+                <p>Upperhill Gardens</p>
+                <p>P.O. Box 54052, 00200</p>
+                <p>Nairobi-Kenya</p>
+                <p><a href="tel:+254180555462">0180555462</a></p>
+                <p><a href="mailto:thetailsofcare@gmail.com" class="footer-email">thetailsofcare@gmail.com</a></p>
+            </div>
+
+            <!-- Social Links Grid Wrapper -->
+            <div class="footer-social-wrapper">
+                <a href="https://www.facebook.com/people/Tails-of-Care-Animal-Welfare-Initiative/61591902594842/" class="social-icon facebook" aria-label="Facebook"><i class="fab fa-facebook-f"></i></a>
+                <a href="https://www.instagram.com/thetailsofcare?utm_source=qr" class="social-icon instagram" aria-label="Instagram"><i class="fab fa-instagram"></i></a>
+                <a href="https://www.youtube.com/channel/UC16gxPmCa0Cgtl37sV5Rrzg" class="social-icon youtube" aria-label="YouTube"><i class="fab fa-youtube"></i></a>
+                <a href="https://x.com/tailsofcare" class="social-icon x-twitter" aria-label="X Twitter"><i class="fab fa-x-twitter"></i></a>
+                <a href="https://www.linkedin.com/in/the-tails-of-care-92ab443bb/" class="social-icon linkedin" aria-label="LinkedIn"><i class="fab fa-linkedin-in"></i></a>
+                <a href="https://www.tiktok.com/@tailsofcare" class="social-icon tiktok" aria-label="TikTok"><i class="fab fa-tiktok"></i></a>
+            </div>
+
+            <!-- Copyright Declaration Text -->
+            <div class="footer-copyright">
+                &copy; 2026 ToCAWI. All rights reserved. Registration Number: PBO/2026/NL-EEUW5E4
+            </div>
+        </div>
+        <div class="footer-accent-line"></div>
+    </footer>
+
+    <!-- Floating Back to Top Button Module -->
+    <button id="floatingBackToTop" class="floating-top-btn" aria-label="Scroll Back To Top">
+        <i class="fa-solid fa-arrow-up"></i>
+    </button>
+
+    <!-- Leaflet & App Script Logic -->
+    <script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+    <script>
+        const GAS_WEB_APP_URL = "https://script.google.com/macros/s/AKfycbx0aXHLYmVlaOJ555QfowV3D6VbkWrCsyCVIBf5LH3USgWZzZ6oEk52XfIEz5gFJgs4/exec";
+        const KENYA_HIERARCHY_URL = "https://raw.githubusercontent.com/open-admin-data/kenya-administrative-divisions/master/data/hierarchy.json";
+
+        const STORAGE_KEY = "tocawi_kenya_rabies_records_v2";
+        const DELETED_IDS_KEY = "tocawi_kenya_deleted_ids_v2";
+        const STICKY_KEY = "tocawi_kenya_sticky_meta_v2";
+        const SELECTED_COUNTY_KEY = "tocawi_selected_county_v2";
+        const AUTH_SESSION_KEY = "tocawi_auth_session_v1";
+
+        let kenyaCounties = [];
+        let records = JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
+        let deletedIds = new Set(JSON.parse(localStorage.getItem(DELETED_IDS_KEY)) || []);
+        let activeCountyName = localStorage.getItem(SELECTED_COUNTY_KEY) || "Makueni";
+        let activeBreakdownSubcounty = "";
+
+        // Auth state: { username, passwordHash, role, displayName, approvedAt }
+        let authSession = JSON.parse(sessionStorage.getItem(AUTH_SESSION_KEY)) || null;
+        let pendingAuthCallback = null;
+        let activeChallengeId = null;
+        let challengePollTimer = null;
+        let pendingActionAfterLogin = null;
+
+        function escapeHtml(str) {
+            return String(str || "")
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#39;");
+        }
+
+        async function computeSha256Hex(plainText) {
+            const encoder = new TextEncoder();
+            const data = encoder.encode(String(plainText || ""));
+            const hashBuffer = await crypto.subtle.digest("SHA-256", data);
+            const hashArray = Array.from(new Uint8Array(hashBuffer));
+            return hashArray.map(b => b.toString(16).padStart(2, "0")).join("").toLowerCase();
+        }
+
+        function setApprovalBanner(mode, text) {
+            const banner = document.getElementById("approvalBanner");
+            const txtEl = document.getElementById("approvalBannerText");
+            banner.classList.remove("hidden", "denied", "approved");
+            if (!mode) {
+                banner.classList.add("hidden");
+                return;
+            }
+            if (mode === "denied") banner.classList.add("denied");
+            if (mode === "approved") banner.classList.add("approved");
+            txtEl.textContent = text;
+        }
+
+        function cancelPendingChallenge() {
+            if (challengePollTimer) {
+                clearTimeout(challengePollTimer);
+                challengePollTimer = null;
+            }
+            activeChallengeId = null;
+            pendingAuthCallback = null;
+            pendingActionAfterLogin = null;
+            setApprovalBanner(null, "");
+            setAuthModalBusy(false);
+        }
+
+        function setAuthModalBusy(busy) {
+            const btn = document.getElementById("btnAuthSubmit");
+            if (btn) {
+                btn.disabled = busy;
+                btn.textContent = busy ? "Waiting for Email YES/NO..." : "Request Login Approval";
+            }
+        }
+
+        function openAuthModal(afterLoginFn = null) {
+            pendingActionAfterLogin = afterLoginFn || null;
+            document.getElementById("authModalError").style.display = "none";
+            document.getElementById("authModalError").textContent = "";
+            if (authSession && authSession.username) {
+                document.getElementById("authUsername").value = authSession.username;
+            }
+            document.getElementById("authPassword").value = "";
+            document.getElementById("authModal").classList.remove("hidden");
+            document.getElementById("authUsername").focus();
+        }
+
+        function closeAuthModal() {
+            document.getElementById("authModal").classList.add("hidden");
+            setAuthModalBusy(false);
+        }
+
+        function logoutAuth() {
+            cancelPendingChallenge();
+            authSession = null;
+            sessionStorage.removeItem(AUTH_SESSION_KEY);
+            updateAuthUI();
+        }
+
+        function updateAuthUI() {
+            const badge = document.getElementById("authBadge");
+            const summary = document.getElementById("authUserSummary");
+            const btnLogin = document.getElementById("btnOpenLogin");
+            const btnLogout = document.getElementById("btnLogout");
+
+            if (authSession && authSession.username && authSession.passwordHash) {
+                badge.className = "auth-badge authed";
+                badge.innerHTML = `<i class="fa-solid fa-shield-check"></i> Verified: ${escapeHtml(authSession.displayName || authSession.username)}`;
+                summary.textContent = `User: ${authSession.username} • SHA-256 active • Email YES/NO verified`;
+                btnLogin.textContent = "Re-Verify / Switch User";
+                btnLogout.classList.remove("hidden");
+            } else {
+                badge.className = "auth-badge guest";
+                badge.innerHTML = `<i class="fa-solid fa-lock"></i> Sign In Required for Sync`;
+                summary.textContent = "SHA-256 credentials + YES/NO email approval (thetailsofcare@gmail.com)";
+                btnLogin.textContent = "Sign In (SHA-256)";
+                btnLogout.classList.add("hidden");
+            }
+        }
+
+        /**
+         * Sends a POST request to GAS backend and polls `poll_challenge` if the backend
+         * returns `status: "pending"` while waiting for YES/NO on thetailsofcare@gmail.com.
+         */
+        function submitAuthenticatedPost(payloadObj, onComplete) {
+            if (!GAS_WEB_APP_URL) {
+                if (onComplete) onComplete({ status: "error", message: "Backend URL not configured." });
+                return;
+            }
+
+            cancelPendingChallenge();
+            pendingAuthCallback = onComplete || null;
+            setApprovalBanner("pending", "Sending request & dispatching YES/NO approval email to thetailsofcare@gmail.com...");
+
+            // Note: GAS web apps can return JSON or opaque responses depending on redirect/CORS;
+            // we use standard POST and fall back to polling if needed.
+            fetch(GAS_WEB_APP_URL, {
+                method: "POST",
+                headers: { "Content-Type": "text/plain;charset=utf-8" },
+                body: JSON.stringify(payloadObj)
+            })
+            .then(async (res) => {
+                const text = await res.text();
+                try {
+                    return JSON.parse(text);
+                } catch (e) {
+                    return { status: "error", message: "Unexpected backend response." };
+                }
+            })
+            .then((data) => {
+                processChallengeResponse(data);
+            })
+            .catch((err) => {
+                console.error("Auth/Sync POST error:", err);
+                setApprovalBanner("denied", "Network/CORS error contacting GAS backend. Ensure GAS Web App is deployed to 'Anyone'.");
+                setAuthModalBusy(false);
+                if (pendingAuthCallback) {
+                    const cb = pendingAuthCallback;
+                    pendingAuthCallback = null;
+                    cb({ status: "error", message: err.message });
+                }
+            });
+        }
+
+        function pollChallengeUntilDecided(challengeId) {
+            if (!challengeId || activeChallengeId !== challengeId) return;
+
+            const pollUrl = `${GAS_WEB_APP_URL}?action=poll_challenge&challengeId=${encodeURIComponent(challengeId)}&_t=${Date.now()}`;
+            fetch(pollUrl)
+                .then(res => res.json())
+                .then((data) => {
+                    if (activeChallengeId !== challengeId) return;
+                    processChallengeResponse(data);
+                })
+                .catch((err) => {
+                    console.warn("Poll retry:", err);
+                    if (activeChallengeId === challengeId) {
+                        challengePollTimer = setTimeout(() => pollChallengeUntilDecided(challengeId), 3000);
+                    }
+                });
+        }
+
+        function processChallengeResponse(data) {
+            if (!data) return;
+
+            if (data.status === "pending" && data.challengeId) {
+                activeChallengeId = data.challengeId;
+                setApprovalBanner(
+                    "pending",
+                    `⏳ Waiting for YES/NO answer at thetailsofcare@gmail.com (Challenge ${String(data.challengeId).slice(0, 8)}...). Please click YES or NO in the email.`
+                );
+                challengePollTimer = setTimeout(() => pollChallengeUntilDecided(data.challengeId), 2500);
+                return;
+            }
+
+            activeChallengeId = null;
+            if (challengePollTimer) {
+                clearTimeout(challengePollTimer);
+                challengePollTimer = null;
+            }
+            setAuthModalBusy(false);
+
+            if (data.status === "success" && (data.approved === true || data.status === "success")) {
+                setApprovalBanner("approved", "✔ Approved via YES email confirmation!");
+                setTimeout(() => {
+                    if (!activeChallengeId) setApprovalBanner(null, "");
+                }, 4000);
+                if (pendingAuthCallback) {
+                    const cb = pendingAuthCallback;
+                    pendingAuthCallback = null;
+                    cb(data);
+                }
+            } else {
+                const msg = data.message || "Request denied or unauthorized.";
+                setApprovalBanner("denied", `✖ ${msg}`);
+                if (pendingAuthCallback) {
+                    const cb = pendingAuthCallback;
+                    pendingAuthCallback = null;
+                    cb(data);
+                }
+            }
+        }
+
+        document.getElementById("authLoginForm").addEventListener("submit", async function (e) {
+            e.preventDefault();
+            const username = document.getElementById("authUsername").value.trim();
+            const plainPassword = document.getElementById("authPassword").value;
+            const errEl = document.getElementById("authModalError");
+            errEl.style.display = "none";
+
+            if (!username || !plainPassword) {
+                errEl.textContent = "Username and password are required.";
+                errEl.style.display = "block";
+                return;
+            }
+
+            setAuthModalBusy(true);
+            const passwordHash = await computeSha256Hex(plainPassword);
+            document.getElementById("authPassword").value = "";
+
+            submitAuthenticatedPost(
+                {
+                    action: "login",
+                    auth: { username, passwordHash }
+                },
+                (resp) => {
+                    if (resp && resp.status === "success") {
+                        const userInfo = resp.user || {};
+                        authSession = {
+                            username: userInfo.username || username,
+                            passwordHash: passwordHash,
+                            role: userInfo.role || "enumerator",
+                            displayName: userInfo.displayName || userInfo.username || username,
+                            approvedAt: new Date().toISOString()
+                        };
+                        sessionStorage.setItem(AUTH_SESSION_KEY, JSON.stringify(authSession));
+                        updateAuthUI();
+                        closeAuthModal();
+
+                        if (typeof pendingActionAfterLogin === "function") {
+                            const nextFn = pendingActionAfterLogin;
+                            pendingActionAfterLogin = null;
+                            nextFn();
+                        }
+                    } else {
+                        errEl.textContent = (resp && resp.message) || "Authentication failed or denied.";
+                        errEl.style.display = "block";
+                        setAuthModalBusy(false);
+                    }
+                }
+            );
+        });
+
+        const map = L.map('map').setView([-1.2921, 36.8219], 7);
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            attribution: '&copy; OpenStreetMap contributors'
+        }).addTo(map);
+        let markersLayer = L.layerGroup().addTo(map);
+
+        // Pin-Picker Pop-Down Map State
+        let pinPickerMap = null;
+        let pinPickerMarker = null;
+
+        const orangePinIcon = L.divIcon({
+            className: 'custom-orange-pin',
+            html: `<svg width="32" height="42" viewBox="0 0 32 42" fill="none" xmlns="http://www.w3.org/2000/svg" style="filter: drop-shadow(0 3px 5px rgba(0,0,0,0.38));">
+                <path d="M16 1C8.268 1 2 7.268 2 15C2 25.5 16 40 16 40C16 40 30 25.5 30 15C30 7.268 23.732 1 16 1Z" fill="#dc640d" stroke="#ffffff" stroke-width="2.2"/>
+                <circle cx="16" cy="15" r="5.5" fill="#ffffff"/>
+            </svg>`,
+            iconSize: [32, 42],
+            iconAnchor: [16, 40],
+            popupAnchor: [0, -38]
+        });
+
+        function togglePinPickerMap() {
+            const drawer = document.getElementById("pinMapDrawer");
+            const btn = document.getElementById("btnTogglePinMap");
+            const isHidden = drawer.classList.contains("hidden");
+
+            if (isHidden) {
+                drawer.classList.remove("hidden");
+                btn.classList.add("is-open");
+                btn.innerHTML = "&#10005; Hide Map";
+                initPinPickerMap();
+                setTimeout(() => {
+                    if (pinPickerMap) pinPickerMap.invalidateSize();
+                }, 120);
+            } else {
+                drawer.classList.add("hidden");
+                btn.classList.remove("is-open");
+                btn.innerHTML = "&#128506; Place Pin";
+            }
+        }
+
+        function initPinPickerMap() {
+            const existingLat = parseFloat(document.getElementById("latitude").value);
+            const existingLng = parseFloat(document.getElementById("longitude").value);
+            const hasCoords = !isNaN(existingLat) && !isNaN(existingLng);
+            const startLat = hasCoords ? existingLat : -1.2921;
+            const startLng = hasCoords ? existingLng : 36.8219;
+            const startZoom = hasCoords ? 16 : 7;
+
+            if (!pinPickerMap) {
+                pinPickerMap = L.map('pinPickerMap').setView([startLat, startLng], startZoom);
+                L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                    attribution: '&copy; OpenStreetMap'
+                }).addTo(pinPickerMap);
+
+                pinPickerMap.on('click', function (e) {
+                    setPinnedCoordinates(e.latlng.lat, e.latlng.lng, false);
+                });
+            } else {
+                pinPickerMap.setView([startLat, startLng], startZoom);
+            }
+
+            if (hasCoords) {
+                placeOrMoveOrangePin(existingLat, existingLng, false);
+            } else if (navigator.geolocation && !pinPickerMarker) {
+                navigator.geolocation.getCurrentPosition(
+                    (pos) => {
+                        if (pinPickerMap && !pinPickerMarker) {
+                            pinPickerMap.setView([pos.coords.latitude, pos.coords.longitude], 15);
+                        }
+                    },
+                    () => {},
+                    { enableHighAccuracy: true, timeout: 6000 }
+                );
+            }
+        }
+
+        function placeOrMoveOrangePin(lat, lng, panMap = false) {
+            if (!pinPickerMap) return;
+            if (!pinPickerMarker) {
+                pinPickerMarker = L.marker([lat, lng], {
+                    icon: orangePinIcon,
+                    draggable: true
+                }).addTo(pinPickerMap);
+
+                pinPickerMarker.on('dragend', function () {
+                    const pos = pinPickerMarker.getLatLng();
+                    setPinnedCoordinates(pos.lat, pos.lng, false);
+                });
+            } else {
+                pinPickerMarker.setLatLng([lat, lng]);
+            }
+
+            if (panMap) {
+                pinPickerMap.setView([lat, lng], Math.max(pinPickerMap.getZoom(), 15));
+            }
+        }
+
+        function setPinnedCoordinates(lat, lng, panMap = false) {
+            const formattedLat = Number(lat).toFixed(6);
+            const formattedLng = Number(lng).toFixed(6);
+
+            document.getElementById("latitude").value = formattedLat;
+            document.getElementById("longitude").value = formattedLng;
+            document.getElementById("gpsAccuracy").value = "Pin";
+
+            const msg = document.getElementById("gpsMsg");
+            msg.textContent = `Pinned coordinates captured (${formattedLat}, ${formattedLng}).`;
+            msg.style.color = "var(--tocawi-orange)";
+
+            placeOrMoveOrangePin(lat, lng, panMap);
+        }
+
+        function syncPinFromInputs() {
+            const lat = parseFloat(document.getElementById("latitude").value);
+            const lng = parseFloat(document.getElementById("longitude").value);
+            if (!isNaN(lat) && !isNaN(lng) && pinPickerMap) {
+                placeOrMoveOrangePin(lat, lng, true);
+            }
+        }
+
+        function centerPinMapOnDevice() {
+            const msg = document.getElementById("gpsMsg");
+            if (!navigator.geolocation) {
+                msg.textContent = "Geolocation is not supported on this device.";
+                msg.style.color = "var(--red)";
+                return;
+            }
+            msg.textContent = "Locating device on map...";
+            navigator.geolocation.getCurrentPosition(
+                (pos) => {
+                    if (pinPickerMap) {
+                        pinPickerMap.setView([pos.coords.latitude, pos.coords.longitude], 17);
+                    }
+                    msg.textContent = "Map centered on your location. Tap map to drop the pin.";
+                    msg.style.color = "var(--tocawi-green)";
+                },
+                (err) => {
+                    msg.textContent = "Unable to center map (" + err.message + ").";
+                    msg.style.color = "var(--red)";
+                },
+                { enableHighAccuracy: true, timeout: 10000 }
+            );
+        }
+
+        document.addEventListener('DOMContentLoaded', function() {
+            const siteHeader = document.getElementById('siteHeader');
+            const menuToggle = document.getElementById('menuToggle');
+            const mobileNav = document.getElementById('mobileNav');
+            const menuClose = document.getElementById('menuClose');
+            const mobileLinks = mobileNav.querySelectorAll('.mobile-link');
+            const scrollTopBtn = document.getElementById('floatingBackToTop');
+
+            function updateHeaderOnScroll() {
+                if (window.scrollY > 24) {
+                    siteHeader.classList.add('is-scrolled');
+                } else {
+                    siteHeader.classList.remove('is-scrolled');
+                }
+            }
+
+            function closeMobileMenu() {
+                mobileNav.classList.remove('is-active');
+                document.body.style.overflow = '';
+            }
+
+            menuToggle.addEventListener('click', function() {
+                mobileNav.classList.add('is-active');
+                document.body.style.overflow = 'hidden';
+            });
+
+            menuClose.addEventListener('click', closeMobileMenu);
+            mobileLinks.forEach(link => link.addEventListener('click', closeMobileMenu));
+
+            document.addEventListener('keydown', function(e) {
+                if (e.key === 'Escape') {
+                    closeMobileMenu();
+                    closeAuthModal();
+                }
+            });
+
+            window.addEventListener('resize', function() {
+                if (window.innerWidth > 768) closeMobileMenu();
+            });
+
+            window.addEventListener('scroll', function() {
+                updateHeaderOnScroll();
+                if (window.scrollY > 400) {
+                    scrollTopBtn.classList.add('visible');
+                } else {
+                    scrollTopBtn.classList.remove('visible');
+                }
+            }, { passive: true });
+
+            scrollTopBtn.addEventListener('click', function() {
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            });
+
+            updateHeaderOnScroll();
+            updateAuthUI();
+        });
+
+        function generateRecordId() {
+            if (window.crypto && typeof window.crypto.randomUUID === "function") {
+                return window.crypto.randomUUID();
+            }
+            return "rec-" + Date.now() + "-" + Math.random().toString(36).substring(2, 9);
+        }
+
+        function populateSelectOptions(selectEl, items, placeholder, useNameAsValue = true) {
+            selectEl.replaceChildren(new Option(placeholder, ""));
+            items.forEach(item => {
+                const label = typeof item === "string" ? item : (item.name && item.name.en ? item.name.en : String(item));
+                const val = typeof item === "string" ? item : (useNameAsValue ? label : (item.id || label));
+                selectEl.add(new Option(label, val));
+            });
+            selectEl.disabled = items.length === 0;
+        }
+
+        function findCountyObjByName(name) {
+            if (!name) return null;
+            return kenyaCounties.find(c => (c.name?.en || "").toLowerCase() === name.toLowerCase()) || null;
+        }
+
+        function findSubcountyObj(countyObj, subcountyName) {
+            if (!countyObj || !subcountyName || !Array.isArray(countyObj.subcounty)) return null;
+            return countyObj.subcounty.find(sc => (sc.name?.en || "").toLowerCase() === subcountyName.toLowerCase()) || null;
+        }
+
+        async function loadKenyaLocations() {
+            const statusEl = document.getElementById("locationHierarchyStatus");
+            const activeCountySelect = document.getElementById("activeCountySelect");
+            const formCountySelect = document.getElementById("formCounty");
+
+            try {
+                const res = await fetch(KENYA_HIERARCHY_URL);
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                const payload = await res.json();
+                if (!Array.isArray(payload.data) || payload.data.length === 0) {
+                    throw new Error("Invalid Kenya administrative divisions payload.");
+                }
+
+                kenyaCounties = payload.data.sort((a, b) => (a.name?.en || "").localeCompare(b.name?.en || ""));
+
+                activeCountySelect.replaceChildren(new Option("All Counties (Nationwide)", "__ALL__"));
+                kenyaCounties.forEach(c => {
+                    const cName = c.name.en;
+                    activeCountySelect.add(new Option(cName, cName));
+                });
+
+                formCountySelect.replaceChildren(new Option("-- Select County --", ""));
+                kenyaCounties.forEach(c => {
+                    const cName = c.name.en;
+                    formCountySelect.add(new Option(cName, cName));
+                });
+
+                const initialCounty = findCountyObjByName(activeCountyName) ? activeCountyName : (kenyaCounties[0]?.name?.en || "__ALL__");
+                activeCountyName = initialCounty;
+                activeCountySelect.value = initialCounty;
+                localStorage.setItem(SELECTED_COUNTY_KEY, activeCountyName);
+
+                if (activeCountyName && activeCountyName !== "__ALL__") {
+                    formCountySelect.value = activeCountyName;
+                    handleFormCountyChange();
+                }
+
+                populateBreakdownSubcountyDropdown();
+                populateTableFilterSubcounties();
+                statusEl.textContent = `Loaded ${kenyaCounties.length} counties, 290 sub-counties/constituencies & 1,450 wards.`;
+            } catch (err) {
+                console.error("Error loading Kenya hierarchy:", err);
+                activeCountySelect.replaceChildren(
+                    new Option("All Counties", "__ALL__"),
+                    new Option("Makueni", "Makueni"),
+                    new Option("Kiambu", "Kiambu"),
+                    new Option("Nairobi", "Nairobi")
+                );
+                activeCountySelect.value = activeCountyName || "Makueni";
+                formCountySelect.replaceChildren(
+                    new Option("-- Select County --", ""),
+                    new Option("Makueni", "Makueni"),
+                    new Option("Kiambu", "Kiambu"),
+                    new Option("Nairobi", "Nairobi")
+                );
+                populateBreakdownSubcountyDropdown();
+                statusEl.textContent = "Offline hierarchy fallback active (" + err.message + ").";
+            }
+
+            await loadCloudData(activeCountyName);
+        }
+
+        function onCountySelectionChange() {
+            const sel = document.getElementById("activeCountySelect");
+            activeCountyName = sel.value || "__ALL__";
+            activeBreakdownSubcounty = "";
+            localStorage.setItem(SELECTED_COUNTY_KEY, activeCountyName);
+
+            populateBreakdownSubcountyDropdown();
+            document.getElementById("filterSubcounty").value = "";
+            document.getElementById("filterWard").value = "";
+            populateTableFilterSubcounties();
+
+            if (activeCountyName !== "__ALL__" && !document.getElementById("editingId").value) {
+                const formCounty = document.getElementById("formCounty");
+                if (Array.from(formCounty.options).some(o => o.value === activeCountyName)) {
+                    formCounty.value = activeCountyName;
+                    handleFormCountyChange();
+                }
+            }
+
+            triggerCountyRefresh();
+        }
+
+        function populateBreakdownSubcountyDropdown() {
+            const breakdownSubSelect = document.getElementById("breakdownSubcountySelect");
+            if (!breakdownSubSelect) return;
+
+            if (!activeCountyName || activeCountyName === "__ALL__") {
+                const uniqueSubs = Array.from(new Set(records.map(r => r.subcounty).filter(Boolean))).sort();
+                breakdownSubSelect.replaceChildren(new Option("All Sub-Counties (Nationwide)", ""));
+                uniqueSubs.forEach(s => breakdownSubSelect.add(new Option(s, s)));
+                breakdownSubSelect.disabled = uniqueSubs.length === 0;
+                breakdownSubSelect.value = activeBreakdownSubcounty || "";
+                return;
+            }
+
+            const countyObj = findCountyObjByName(activeCountyName);
+            const subNames = countyObj && Array.isArray(countyObj.subcounty)
+                ? countyObj.subcounty.map(s => s.name.en)
+                : Array.from(new Set(records.filter(r => matchesCounty(r, activeCountyName)).map(r => r.subcounty).filter(Boolean))).sort();
+
+            breakdownSubSelect.replaceChildren(new Option(`All Sub-Counties in ${activeCountyName}`, ""));
+            subNames.forEach(s => breakdownSubSelect.add(new Option(s, s)));
+            breakdownSubSelect.disabled = subNames.length === 0;
+            if (activeBreakdownSubcounty && subNames.includes(activeBreakdownSubcounty)) {
+                breakdownSubSelect.value = activeBreakdownSubcounty;
+            } else {
+                activeBreakdownSubcounty = "";
+                breakdownSubSelect.value = "";
+            }
+        }
+
+        function onBreakdownSubcountyChange(selectedValue) {
+            activeBreakdownSubcounty = selectedValue || "";
+            renderWardBreakdownStrip();
+        }
+
+        function triggerCountyRefresh() {
+            loadCloudData(activeCountyName);
+        }
+
+        function populateTableFilterSubcounties() {
+            const subFilter = document.getElementById("filterSubcounty");
+            const wardFilter = document.getElementById("filterWard");
+
+            if (activeCountyName === "__ALL__") {
+                const uniqueSubs = Array.from(new Set(records.map(r => r.subcounty).filter(Boolean))).sort();
+                populateSelectOptions(subFilter, uniqueSubs, "All Sub-Counties");
+                const uniqueWards = Array.from(new Set(records.map(r => r.ward).filter(Boolean))).sort();
+                populateSelectOptions(wardFilter, uniqueWards, "All Wards");
+                return;
+            }
+
+            const countyObj = findCountyObjByName(activeCountyName);
+            const subNames = countyObj && Array.isArray(countyObj.subcounty)
+                ? countyObj.subcounty.map(s => s.name.en)
+                : Array.from(new Set(records.filter(r => matchesCounty(r, activeCountyName)).map(r => r.subcounty).filter(Boolean)));
+
+            populateSelectOptions(subFilter, subNames, "All Sub-Counties");
+            handleFilterSubcountyChange(false);
+        }
+
+        function handleFilterSubcountyChange(shouldRender = true) {
+            const subVal = document.getElementById("filterSubcounty").value;
+            const wardFilter = document.getElementById("filterWard");
+
+            let wards = [];
+            if (activeCountyName !== "__ALL__") {
+                const countyObj = findCountyObjByName(activeCountyName);
+                if (countyObj && Array.isArray(countyObj.subcounty)) {
+                    if (subVal) {
+                        const subObj = findSubcountyObj(countyObj, subVal);
+                        wards = subObj && Array.isArray(subObj.ward) ? subObj.ward.map(w => w.name.en) : [];
+                    } else {
+                        wards = countyObj.subcounty.flatMap(s => (s.ward || []).map(w => w.name.en));
+                    }
+                }
+            }
+
+            if (wards.length === 0) {
+                const scoped = getCountyRecords(activeCountyName).filter(r => !subVal || r.subcounty === subVal);
+                wards = Array.from(new Set(scoped.map(r => r.ward).filter(Boolean))).sort();
+            }
+
+            populateSelectOptions(wardFilter, Array.from(new Set(wards)), "All Wards");
+            if (shouldRender) renderTable();
+        }
+
+        function handleFormCountyChange(preselectSubcounty = "", preselectWard = "", preselectLocation = "") {
+            const countyVal = document.getElementById("formCounty").value;
+            const subSelect = document.getElementById("subcounty");
+            const wardSelect = document.getElementById("ward");
+
+            const countyObj = findCountyObjByName(countyVal);
+            const subList = countyObj && Array.isArray(countyObj.subcounty) ? countyObj.subcounty.map(s => s.name.en) : [];
+
+            populateSelectOptions(subSelect, subList, countyVal ? "-- Select Sub-County --" : "Select a county first");
+            populateSelectOptions(wardSelect, [], "Select a sub-county first");
+
+            if (preselectSubcounty) {
+                if (!Array.from(subSelect.options).some(o => o.value === preselectSubcounty)) {
+                    subSelect.add(new Option(preselectSubcounty, preselectSubcounty));
+                }
+                subSelect.value = preselectSubcounty;
+                handleSubcountyChange(preselectWard, preselectLocation);
+            } else {
+                handleSubcountyChange("", "");
+            }
+        }
+
+        function handleSubcountyChange(preselectWard = "", preselectLocation = "") {
+            const countyVal = document.getElementById("formCounty").value;
+            const subVal = document.getElementById("subcounty").value;
+            const wardSelect = document.getElementById("ward");
+
+            const countyObj = findCountyObjByName(countyVal);
+            const subObj = findSubcountyObj(countyObj, subVal);
+            const wardList = subObj && Array.isArray(subObj.ward) ? subObj.ward.map(w => w.name.en) : [];
+
+            populateSelectOptions(wardSelect, wardList, subVal ? "-- Select Ward --" : "Select a sub-county first");
+
+            if (preselectWard) {
+                if (!Array.from(wardSelect.options).some(o => o.value === preselectWard)) {
+                    wardSelect.add(new Option(preselectWard, preselectWard));
+                }
+                wardSelect.value = preselectWard;
+            }
+            handleWardChange(preselectLocation);
+        }
+
+        function handleWardChange(preselectLocation = "") {
+            const wardVal = document.getElementById("ward").value;
+            const locSelect = document.getElementById("location");
+
+            locSelect.replaceChildren(new Option("-- Select Location Option --", ""));
+            if (wardVal) {
+                locSelect.add(new Option(wardVal + " Central / Town", wardVal + " Central"));
+                locSelect.add(new Option(wardVal + " Rural / Market Area", wardVal + " Rural"));
+                locSelect.add(new Option("Other / Custom Location...", "OTHER"));
+                locSelect.disabled = false;
+            } else {
+                locSelect.disabled = true;
+            }
+
+            if (preselectLocation) {
+                const exists = Array.from(locSelect.options).some(o => o.value === preselectLocation);
+                if (exists) {
+                    locSelect.value = preselectLocation;
+                } else if (wardVal) {
+                    locSelect.value = "OTHER";
+                    document.getElementById("customLocation").value = preselectLocation;
+                }
+            }
+            handleLocationChange();
+        }
+
+        function handleLocationChange() {
+            const val = document.getElementById("location").value;
+            const wrap = document.getElementById("customLocationWrap");
+            const input = document.getElementById("customLocation");
+            if (val === "OTHER") {
+                wrap.classList.remove("hidden");
+                input.required = true;
+            } else {
+                wrap.classList.add("hidden");
+                input.required = false;
+                input.value = "";
+            }
+        }
+
+        function handleStatusChange() {
+            const status = document.getElementById("vaccinationStatus").value;
+            const certInput = document.getElementById("certificateNo");
+            const reqMark = document.getElementById("certReqMark");
+            if (status === "Vaccinated") {
+                certInput.required = true;
+                reqMark.classList.remove("hidden");
+            } else {
+                certInput.required = false;
+                reqMark.classList.add("hidden");
+            }
+        }
+
+        function handleSterilizationChange() {
+            const status = document.getElementById("sterilizationStatus").value;
+            const dateInput = document.getElementById("sterilizationDate");
+            if (status === "Sterilized" && !dateInput.value) {
+                dateInput.value = new Date().toISOString().slice(0, 10);
+            }
+        }
+
+        function setUnnamedDog() {
+            document.getElementById("dogName").value = "Unnamed";
+        }
+
+        function captureGPS() {
+            const msg = document.getElementById("gpsMsg");
+            if (!navigator.geolocation) {
+                msg.textContent = "Geolocation is not supported on this device.";
+                msg.style.color = "var(--red)";
+                return;
+            }
+            msg.textContent = "Acquiring GPS satellite coordinates...";
+            navigator.geolocation.getCurrentPosition(
+                (pos) => {
+                    const acc = Math.round(pos.coords.accuracy);
+                    const lat = pos.coords.latitude.toFixed(6);
+                    const lng = pos.coords.longitude.toFixed(6);
+                    document.getElementById("latitude").value = lat;
+                    document.getElementById("longitude").value = lng;
+                    document.getElementById("gpsAccuracy").value = acc + "m";
+                    msg.textContent = "GPS locked (+/- " + acc + "m accuracy).";
+                    msg.style.color = acc <= 25 ? "var(--tocawi-green)" : "var(--tocawi-orange)";
+
+                    if (pinPickerMap) {
+                        placeOrMoveOrangePin(parseFloat(lat), parseFloat(lng), true);
+                    }
+                },
+                (err) => {
+                    msg.textContent = "GPS unavailable (" + err.message + "). Use Place Pin or enter manually.";
+                    msg.style.color = "var(--red)";
+                },
+                { enableHighAccuracy: true, timeout: 12000, maximumAge: 0 }
+            );
+        }
+
+        function loadStickyFields() {
+            const sticky = JSON.parse(localStorage.getItem(STICKY_KEY)) || {};
+            if (sticky.vaccineBatchNo) document.getElementById("vaccineBatchNo").value = sticky.vaccineBatchNo;
+            if (sticky.recordedBy) document.getElementById("recordedBy").value = sticky.recordedBy;
+        }
+
+        function saveStickyFields() {
+            localStorage.setItem(STICKY_KEY, JSON.stringify({
+                vaccineBatchNo: document.getElementById("vaccineBatchNo").value.trim(),
+                recordedBy: document.getElementById("recordedBy").value.trim()
+            }));
+        }
+
+        function buildRecordFromForm(forceNewRecord = false) {
+            const locVal = document.getElementById("location").value;
+            const finalLocation = locVal === "OTHER" ? document.getElementById("customLocation").value.trim() : locVal;
+            const existingId = forceNewRecord ? "" : document.getElementById("editingId").value;
+
+            return {
+                id: existingId || generateRecordId(),
+                county: document.getElementById("formCounty").value,
+                subcounty: document.getElementById("subcounty").value,
+                ward: document.getElementById("ward").value,
+                location: finalLocation,
+                villageLandmark: document.getElementById("villageLandmark").value.trim(),
+                ownerName: document.getElementById("ownerName").value.trim(),
+                ownerContact: document.getElementById("ownerContact").value.trim(),
+                latitude: document.getElementById("latitude").value.trim(),
+                longitude: document.getElementById("longitude").value.trim(),
+                gpsAccuracy: document.getElementById("gpsAccuracy").value.trim(),
+                dogName: document.getElementById("dogName").value.trim(),
+                dogDescription: document.getElementById("dogDescription").value.trim(),
+                vaccinationStatus: document.getElementById("vaccinationStatus").value,
+                certificateNo: document.getElementById("certificateNo").value.trim(),
+                vaccineBatchNo: document.getElementById("vaccineBatchNo").value.trim(),
+                // Optional Sterilization Data
+                sterilizationStatus: document.getElementById("sterilizationStatus").value.trim(),
+                sterilizationDate: document.getElementById("sterilizationDate").value.trim(),
+                sterilizationType: document.getElementById("sterilizationType").value.trim(),
+                sterilizationNotes: document.getElementById("sterilizationNotes").value.trim(),
+                recordedBy: document.getElementById("recordedBy").value.trim(),
+                createdAt: new Date().toISOString()
+            };
+        }
+
+        function ensureActiveCountyMatchesRecord(record) {
+            if (record.county && activeCountyName !== "__ALL__" && activeCountyName !== record.county) {
+                activeCountyName = record.county;
+                activeBreakdownSubcounty = "";
+                localStorage.setItem(SELECTED_COUNTY_KEY, activeCountyName);
+                document.getElementById("activeCountySelect").value = activeCountyName;
+            }
+        }
+
+        function saveToStorage() {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
+            localStorage.setItem(DELETED_IDS_KEY, JSON.stringify(Array.from(deletedIds)));
+            saveStickyFields();
+            populateBreakdownSubcountyDropdown();
+            populateTableFilterSubcounties();
+            refreshDashboard();
+        }
+
+        function commitRecordLocally(record, isEditing) {
+            deletedIds.delete(record.id);
+            if (isEditing) {
+                const idx = records.findIndex(r => r.id === record.id);
+                if (idx !== -1) records[idx] = record;
+                else records.unshift(record);
+                cancelEdit(false);
+            } else {
+                records.unshift(record);
+            }
+            ensureActiveCountyMatchesRecord(record);
+            saveToStorage();
+        }
+
+        document.getElementById("campaignForm").addEventListener("submit", function (e) {
+            e.preventDefault();
+            const isEditing = Boolean(document.getElementById("editingId").value);
+            const record = buildRecordFromForm(false);
+
+            const runSave = () => {
+                sendRecordToCloud(record, (resp) => {
+                    if (resp && resp.status === "success") {
+                        commitRecordLocally(record, isEditing);
+                        resetFullForm();
+                        document.getElementById("gpsMsg").textContent = "Approved via email & synced to cloud!";
+                    } else {
+                        document.getElementById("gpsMsg").textContent = (resp && resp.message) || "Record not saved (denied or unauthorized).";
+                    }
+                });
+            };
+
+            if (!authSession || !authSession.username || !authSession.passwordHash) {
+                openAuthModal(runSave);
+                return;
+            }
+
+            runSave();
+        });
+
+        function saveAndAddAnotherDog() {
+            const form = document.getElementById("campaignForm");
+            if (!form.checkValidity()) {
+                form.reportValidity();
+                return;
+            }
+
+            document.getElementById("editingId").value = "";
+            const record = buildRecordFromForm(true);
+
+            const runSaveAnother = () => {
+                sendRecordToCloud(record, (resp) => {
+                    if (resp && resp.status === "success") {
+                        commitRecordLocally(record, false);
+
+                        document.getElementById("dogName").value = "";
+                        document.getElementById("dogDescription").value = "";
+                        document.getElementById("certificateNo").value = "";
+                        document.getElementById("vaccinationStatus").value = "Vaccinated";
+                        document.getElementById("sterilizationStatus").value = "";
+                        document.getElementById("sterilizationDate").value = "";
+                        document.getElementById("sterilizationType").value = "";
+                        document.getElementById("sterilizationNotes").value = "";
+                        handleStatusChange();
+
+                        document.getElementById("dogName").focus();
+                        document.getElementById("gpsMsg").textContent =
+                            `Approved & saved ${record.dogName}! Location, Owner, GPS, Batch & Officer kept; enter next dog details.`;
+                    } else {
+                        document.getElementById("gpsMsg").textContent = (resp && resp.message) || "Record not saved (denied or unauthorized).";
+                    }
+                });
+            };
+
+            if (!authSession || !authSession.username || !authSession.passwordHash) {
+                openAuthModal(runSaveAnother);
+                return;
+            }
+
+            runSaveAnother();
+        }
+
+        function sendRecordToCloud(record, callback) {
+            if (!GAS_WEB_APP_URL) return;
+            submitAuthenticatedPost(
+                {
+                    action: "upsert",
+                    ...record,
+                    auth: {
+                        username: authSession.username,
+                        passwordHash: authSession.passwordHash
+                    }
+                },
+                (resp) => {
+                    if (callback) callback(resp);
+                }
+            );
+        }
+
+        function loadCloudData(countyScope = activeCountyName) {
+            if (!GAS_WEB_APP_URL) {
+                refreshDashboard();
+                return;
+            }
+            const scopeLabel = countyScope && countyScope !== "__ALL__" ? countyScope : "All Counties";
+            document.getElementById("syncStatus").textContent = `Syncing ${scopeLabel}...`;
+
+            const url = (countyScope && countyScope !== "__ALL__")
+                ? `${GAS_WEB_APP_URL}?county=${encodeURIComponent(countyScope)}`
+                : GAS_WEB_APP_URL;
+
+            fetch(url)
+                .then(res => res.json())
+                .then(data => {
+                    if (data && Array.isArray(data.records)) {
+                        const cleanCloud = data.records.filter(r => !deletedIds.has(String(r.id)));
+                        if (!countyScope || countyScope === "__ALL__") {
+                            records = cleanCloud;
+                        } else {
+                            const otherCounties = records.filter(r => !matchesCounty(r, countyScope) && !deletedIds.has(String(r.id)));
+                            records = [...cleanCloud, ...otherCounties];
+                        }
+                        localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
+                        populateBreakdownSubcountyDropdown();
+                        populateTableFilterSubcounties();
+                    }
+                    document.getElementById("syncStatus").textContent = `Connected (${scopeLabel})`;
+                    refreshDashboard();
+                })
+                .catch(err => {
+                    console.error("Fetch cloud error:", err);
+                    document.getElementById("syncStatus").textContent = "Offline (Local DB)";
+                    refreshDashboard();
+                });
+        }
+
+        function resetFullForm() {
+            const prevCounty = document.getElementById("formCounty").value || (activeCountyName !== "__ALL__" ? activeCountyName : "");
+            document.getElementById("campaignForm").reset();
+            document.getElementById("editingId").value = "";
+            if (pinPickerMarker && pinPickerMap) {
+                pinPickerMap.removeLayer(pinPickerMarker);
+                pinPickerMarker = null;
+            }
+            if (prevCounty) {
+                document.getElementById("formCounty").value = prevCounty;
+                handleFormCountyChange();
+            } else {
+                handleFormCountyChange();
+            }
+            handleStatusChange();
+            loadStickyFields();
+        }
+
+        function startEdit(id) {
+            const rec = records.find(r => r.id === id);
+            if (!rec) return;
+
+            document.getElementById("editingId").value = rec.id;
+            const formCounty = document.getElementById("formCounty");
+            if (rec.county && !Array.from(formCounty.options).some(o => o.value === rec.county)) {
+                formCounty.add(new Option(rec.county, rec.county));
+            }
+            formCounty.value = rec.county || "";
+            handleFormCountyChange(rec.subcounty || "", rec.ward || "", rec.location || "");
+
+            document.getElementById("villageLandmark").value = rec.villageLandmark || "";
+            document.getElementById("ownerName").value = rec.ownerName;
+            document.getElementById("ownerContact").value = rec.ownerContact;
+            document.getElementById("latitude").value = rec.latitude;
+            document.getElementById("longitude").value = rec.longitude;
+            document.getElementById("gpsAccuracy").value = rec.gpsAccuracy || "";
+
+            const lat = parseFloat(rec.latitude);
+            const lng = parseFloat(rec.longitude);
+            if (!isNaN(lat) && !isNaN(lng) && pinPickerMap) {
+                placeOrMoveOrangePin(lat, lng, true);
+            }
+
+            document.getElementById("dogName").value = rec.dogName;
+            document.getElementById("dogDescription").value = rec.dogDescription;
+            document.getElementById("vaccinationStatus").value = rec.vaccinationStatus;
+            handleStatusChange();
+            document.getElementById("certificateNo").value = rec.certificateNo || "";
+            document.getElementById("vaccineBatchNo").value = rec.vaccineBatchNo || "";
+
+            // Optional Sterilization Data
+            document.getElementById("sterilizationStatus").value = rec.sterilizationStatus || "";
+            document.getElementById("sterilizationDate").value = rec.sterilizationDate || "";
+            document.getElementById("sterilizationType").value = rec.sterilizationType || "";
+            document.getElementById("sterilizationNotes").value = rec.sterilizationNotes || "";
+
+            document.getElementById("recordedBy").value = rec.recordedBy || "";
+
+            document.getElementById("formHeading").textContent = "Update Dog Record";
+            document.getElementById("btnSubmit").textContent = "Update Record";
+            document.getElementById("btnAddAnother").classList.add("hidden");
+            document.getElementById("editBanner").classList.add("active");
+            window.scrollTo({ top: 0, behavior: "smooth" });
+        }
+
+        function cancelEdit(shouldReset = true) {
+            document.getElementById("formHeading").textContent = "Record Homestead & Dog";
+            document.getElementById("btnSubmit").textContent = "Save & Sync Record";
+            document.getElementById("btnAddAnother").classList.remove("hidden");
+            document.getElementById("editBanner").classList.remove("active");
+            if (shouldReset) resetFullForm();
+        }
+
+        function deleteRecord(id) {
+            if (!confirm("Are you sure you want to delete this record?")) return;
+
+            const runDelete = () => {
+                submitAuthenticatedPost(
+                    {
+                        action: "delete",
+                        id: id,
+                        auth: {
+                            username: authSession.username,
+                            passwordHash: authSession.passwordHash
+                        }
+                    },
+                    (resp) => {
+                        if (resp && resp.status === "success") {
+                            records = records.filter(r => r.id !== id);
+                            deletedIds.add(String(id));
+                            if (document.getElementById("editingId").value === id) cancelEdit();
+                            saveToStorage();
+                        }
+                    }
+                );
+            };
+
+            if (!authSession || !authSession.username || !authSession.passwordHash) {
+                openAuthModal(runDelete);
+                return;
+            }
+
+            runDelete();
+        }
+
+        function matchesCounty(record, countyName) {
+            if (!countyName || countyName === "__ALL__") return true;
+            return (record.county || "").trim().toLowerCase() === countyName.trim().toLowerCase();
+        }
+
+        function getCountyRecords(countyName = activeCountyName) {
+            return records.filter(r => matchesCounty(r, countyName) && !deletedIds.has(String(r.id)));
+        }
+
+        function renderWardBreakdownStrip() {
+            const scoped = getCountyRecords(activeCountyName);
+            const isAllCounties = !activeCountyName || activeCountyName === "__ALL__";
+            const pillsContainer = document.getElementById("wardBreakdownPills");
+            const stripLabel = document.getElementById("breakdownStripLabel");
+            pillsContainer.innerHTML = "";
+
+            if (isAllCounties) {
+                if (activeBreakdownSubcounty) {
+                    stripLabel.textContent = `${activeBreakdownSubcounty} Ward Breakdown:`;
+                    const subRecords = scoped.filter(r => (r.subcounty || "").toLowerCase() === activeBreakdownSubcounty.toLowerCase());
+                    const matchingSubWards = [];
+                    kenyaCounties.forEach(c => {
+                        const sc = findSubcountyObj(c, activeBreakdownSubcounty);
+                        if (sc && Array.isArray(sc.ward)) {
+                            sc.ward.forEach(w => matchingSubWards.push(w.name.en));
+                        }
+                    });
+                    const recWards = subRecords.map(r => r.ward).filter(Boolean);
+                    const allWards = Array.from(new Set([...matchingSubWards, ...recWards]));
+                    if (allWards.length === 0) {
+                        pillsContainer.innerHTML = '<span class="ward-pill">No wards found for this sub-county</span>';
+                    } else {
+                        allWards.forEach(wName => {
+                            const cnt = subRecords.filter(r => r.ward === wName).length;
+                            pillsContainer.innerHTML += `<span class="ward-pill">${escapeHtml(wName)}: <strong>${cnt}</strong></span>`;
+                        });
+                    }
+                    return;
+                }
+
+                stripLabel.textContent = "Top Counties Breakdown:";
+                const countyCounts = {};
+                scoped.forEach(r => {
+                    const c = r.county || "Unspecified County";
+                    countyCounts[c] = (countyCounts[c] || 0) + 1;
+                });
+                const entries = Object.entries(countyCounts).sort((a, b) => b[1] - a[1]).slice(0, 8);
+                if (entries.length === 0) {
+                    pillsContainer.innerHTML = '<span class="ward-pill">No records yet</span>';
+                } else {
+                    entries.forEach(([name, count]) => {
+                        pillsContainer.innerHTML += `<span class="ward-pill">${escapeHtml(name)}: <strong>${count}</strong></span>`;
+                    });
+                }
+                return;
+            }
+
+            const countyObj = findCountyObjByName(activeCountyName);
+
+            if (activeBreakdownSubcounty) {
+                stripLabel.textContent = `${activeCountyName} — ${activeBreakdownSubcounty} Ward Breakdown:`;
+                const subObj = findSubcountyObj(countyObj, activeBreakdownSubcounty);
+                const hierarchyWards = subObj && Array.isArray(subObj.ward)
+                    ? subObj.ward.map(w => w.name.en)
+                    : [];
+                const subScopedRecords = scoped.filter(r => (r.subcounty || "").toLowerCase() === activeBreakdownSubcounty.toLowerCase());
+                const recordWards = subScopedRecords.map(r => r.ward).filter(Boolean);
+                const displayWards = Array.from(new Set([...hierarchyWards, ...recordWards]));
+
+                if (displayWards.length === 0) {
+                    pillsContainer.innerHTML = '<span class="ward-pill">No wards available for this sub-county</span>';
+                } else {
+                    displayWards.forEach(wName => {
+                        const cnt = subScopedRecords.filter(r => r.ward === wName).length;
+                        pillsContainer.innerHTML += `<span class="ward-pill">${escapeHtml(wName)}: <strong>${cnt}</strong></span>`;
+                    });
+                }
+            } else {
+                stripLabel.textContent = `${activeCountyName} Ward Breakdown (All Sub-Counties):`;
+                const hierarchyWards = countyObj && Array.isArray(countyObj.subcounty)
+                    ? countyObj.subcounty.flatMap(sc => (sc.ward || []).map(w => w.name.en))
+                    : [];
+                const recordWards = scoped.map(r => r.ward).filter(Boolean);
+                const displayWards = Array.from(new Set([...hierarchyWards, ...recordWards]));
+
+                if (displayWards.length === 0) {
+                    pillsContainer.innerHTML = '<span class="ward-pill">No wards available</span>';
+                } else {
+                    displayWards.forEach(wName => {
+                        const cnt = scoped.filter(r => r.ward === wName).length;
+                        pillsContainer.innerHTML += `<span class="ward-pill">${escapeHtml(wName)}: <strong>${cnt}</strong></span>`;
+                    });
+                }
+            }
+        }
+
+        function updateBannerAndKPIs() {
+            const scoped = getCountyRecords(activeCountyName);
+            const isAllCounties = !activeCountyName || activeCountyName === "__ALL__";
+            const countyLabel = isAllCounties ? "All Kenya Counties" : `${activeCountyName} County`;
+
+            document.getElementById("campaignTitle").textContent = `Rabies Vaccination Campaign — ${countyLabel}`;
+            document.getElementById("campaignSubtitle").textContent =
+                `${countyLabel} Directorate of Veterinary Services • Field Data Collection System`;
+            document.getElementById("kpiScopeSub").textContent = `Across ${countyLabel}`;
+            document.getElementById("mapHeading").textContent = `Campaign Geographic Distribution (${countyLabel})`;
+
+            const total = scoped.length;
+            const vaccinated = scoped.filter(r => r.vaccinationStatus === "Vaccinated").length;
+            const pending = scoped.filter(r => r.vaccinationStatus === "Pending" || r.vaccinationStatus === "Booster Due").length;
+            const deferred = scoped.filter(r => r.vaccinationStatus === "Deferred").length;
+            const coverage = total > 0 ? Math.round((vaccinated / total) * 100) : 0;
+
+            document.getElementById("kpiTotal").textContent = total;
+            document.getElementById("kpiVaccinated").textContent = vaccinated;
+            document.getElementById("kpiPending").textContent = pending;
+            document.getElementById("kpiDeferred").textContent = deferred;
+            document.getElementById("kpiCoverage").textContent = coverage + "%";
+            document.getElementById("totalCountBadge").textContent = total;
+
+            renderWardBreakdownStrip();
+        }
+
+        function getStatusPill(status) {
+            const classes = {
+                "Vaccinated": "pill-vaccinated",
+                "Pending": "pill-pending",
+                "Booster Due": "pill-booster",
+                "Deferred": "pill-deferred"
+            };
+            return '<span class="pill ' + (classes[status] || '') + '">' + escapeHtml(status) + '</span>';
+        }
+
+        function renderTable() {
+            const countyScoped = getCountyRecords(activeCountyName);
+            const q = document.getElementById("searchInput").value.toLowerCase().trim();
+            const fSubcounty = document.getElementById("filterSubcounty").value;
+            const fWard = document.getElementById("filterWard").value;
+            const fStatus = document.getElementById("filterStatus").value;
+
+            const filtered = countyScoped.filter(r => {
+                const matchQ = !q || [
+                    r.county, r.subcounty, r.ownerName, r.ownerContact, r.dogName,
+                    r.ward, r.location, r.villageLandmark, r.certificateNo, r.dogDescription,
+                    r.sterilizationStatus, r.sterilizationType, r.sterilizationNotes
+                ].some(val => (val || "").toLowerCase().includes(q));
+                const matchSub = !fSubcounty || r.subcounty === fSubcounty;
+                const matchWard = !fWard || r.ward === fWard;
+                const matchStatus = !fStatus || r.vaccinationStatus === fStatus;
+                return matchQ && matchSub && matchWard && matchStatus;
+            });
+
+            document.getElementById("shownCount").textContent = filtered.length;
+            const tbody = document.getElementById("recordsBody");
+
+            if (filtered.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; padding:30px; color:var(--clr-text-muted);">No records match the selected county and filters.</td></tr>';
+                markersLayer.clearLayers();
+                return;
+            }
+
+            markersLayer.clearLayers();
+            const mapBounds = [];
+
+            tbody.innerHTML = filtered.map(r => {
+                const countyPrefix = r.county ? escapeHtml(r.county) + " • " : "";
+                const wardText = escapeHtml(r.ward || "Unspecified Ward");
+                const locText = r.location ? " / " + escapeHtml(r.location) : "";
+                const landmarkText = r.villageLandmark ? " • " + escapeHtml(r.villageLandmark) : "";
+                const accText = r.gpsAccuracy ? '<div class="t-sub">&plusmn;' + escapeHtml(r.gpsAccuracy) + '</div>' : "";
+                const certText = r.certificateNo ? '<div class="t-sub" style="margin-top:3px;">Cert: ' + escapeHtml(r.certificateNo) + '</div>' : "";
+
+                const hasSterile = Boolean(r.sterilizationStatus || r.sterilizationDate || r.sterilizationType);
+                const sterileBadge = hasSterile
+                    ? `<div><span class="pill pill-sterile">${escapeHtml(r.sterilizationStatus || "Sterilization")}</span></div>`
+                    : "";
+                const sterileMeta = (r.sterilizationType || r.sterilizationDate)
+                    ? `<div class="t-sub">${escapeHtml([r.sterilizationType, r.sterilizationDate].filter(Boolean).join(" • "))}</div>`
+                    : "";
+
+                const lat = parseFloat(r.latitude);
+                const lng = parseFloat(r.longitude);
+                if (!isNaN(lat) && !isNaN(lng)) {
+                    mapBounds.push([lat, lng]);
+                    const sterilePopupLine = hasSterile
+                        ? `<br>Sterilization: ${escapeHtml(r.sterilizationStatus || "Yes")} ${r.sterilizationDate ? "(" + escapeHtml(r.sterilizationDate) + ")" : ""}`
+                        : "";
+                    L.circleMarker([lat, lng], {
+                        radius: 6,
+                        color: r.vaccinationStatus === 'Vaccinated' ? '#457a00' : '#dc640d',
+                        fillColor: r.vaccinationStatus === 'Vaccinated' ? '#457a00' : '#dc640d',
+                        fillOpacity: 0.8,
+                        weight: 1
+                    }).bindPopup(
+                        `<b>${escapeHtml(r.dogName)}</b> (${escapeHtml(r.ownerName)})<br>${escapeHtml(r.county || "")} • ${wardText}<br>Status: ${escapeHtml(r.vaccinationStatus)}${sterilePopupLine}`
+                    ).addTo(markersLayer);
+                }
+
+                return '<tr>' +
+                    '<td><div class="t-bold">' + countyPrefix + wardText + '</div><div class="t-sub">' + escapeHtml(r.subcounty || "") + locText + landmarkText + '</div></td>' +
+                    '<td><div class="t-bold">' + escapeHtml(r.ownerName) + '</div><div class="t-sub">' + escapeHtml(r.ownerContact) + '</div></td>' +
+                    '<td><div class="t-bold">' + escapeHtml(r.dogName) + '</div><div class="t-sub t-desc" title="' + escapeHtml(r.dogDescription) + '">' + escapeHtml(r.dogDescription) + '</div></td>' +
+                    '<td class="t-mono">' + escapeHtml(r.latitude) + ',<br/>' + escapeHtml(r.longitude) + accText + '</td>' +
+                    '<td>' + getStatusPill(r.vaccinationStatus) + certText + sterileBadge + sterileMeta + '</td>' +
+                    '<td><div class="row-actions">' +
+                        '<button type="button" class="btn-act btn-edit" onclick="startEdit(\'' + escapeHtml(r.id) + '\')">Edit</button>' +
+                        '<button type="button" class="btn-act btn-del" onclick="deleteRecord(\'' + escapeHtml(r.id) + '\')">Delete</button>' +
+                    '</div></td>' +
+                '</tr>';
+            }).join("");
+
+            if (mapBounds.length > 0) {
+                map.fitBounds(L.latLngBounds(mapBounds), { maxZoom: 13, padding: [20, 20] });
+            }
+        }
+
+        function exportCSV() {
+            const scoped = getCountyRecords(activeCountyName);
+            if (scoped.length === 0) {
+                alert("No records available to export for the selected county view.");
+                return;
+            }
+            const headers = [
+                "Record ID", "County", "Subcounty", "Ward", "Location", "Village/Landmark",
+                "Owner Name", "Owner Contact", "Latitude", "Longitude", "GPS Accuracy",
+                "Dog Name", "Dog Description", "Vaccination Status",
+                "Certificate No", "Vaccine Batch No", "Recorded By", "Timestamp",
+                "Sterilization Status", "Sterilization Date", "Sterilization Type", "Sterilization Notes"
+            ];
+
+            const rows = scoped.map(r => [
+                r.id, r.county, r.subcounty, r.ward, r.location, r.villageLandmark,
+                r.ownerName, r.ownerContact, r.latitude, r.longitude, r.gpsAccuracy,
+                r.dogName, r.dogDescription, r.vaccinationStatus,
+                r.certificateNo, r.vaccineBatchNo, r.recordedBy, r.createdAt,
+                r.sterilizationStatus, r.sterilizationDate, r.sterilizationType, r.sterilizationNotes
+            ].map(v => '"' + String(v || "").replace(/"/g, '""') + '"').join(","));
+
+            const scopeSlug = (!activeCountyName || activeCountyName === "__ALL__")
+                ? "All_Counties"
+                : activeCountyName.replace(/[^a-zA-Z0-9]+/g, "_");
+
+            const csv = "\uFEFF" + [headers.join(","), ...rows].join("\n");
+            const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement("a");
+            link.href = url;
+            link.download = `ToCAWI_${scopeSlug}_Rabies_` + new Date().toISOString().slice(0, 10) + ".csv";
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(url);
+        }
+
+        function refreshDashboard() {
+            updateBannerAndKPIs();
+            renderTable();
+            setTimeout(() => { map.invalidateSize(); }, 300);
+        }
+
+        loadStickyFields();
+        handleStatusChange();
+        loadKenyaLocations();
+    </script>
+</body>
+</html>
