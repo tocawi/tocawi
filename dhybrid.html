@@ -394,6 +394,7 @@
             cursor: pointer;
         }
         .btn-auth:hover { background-color: var(--tocawi-blue-hover); }
+        .btn-auth:disabled { opacity: 0.65; cursor: not-allowed; }
 
         .btn-auth-secondary {
             background-color: var(--surface-alt);
@@ -903,14 +904,15 @@
             font-size: 0.84rem;
             font-weight: 700;
             cursor: pointer;
-            transition: background 0.2s;
+            transition: background 0.2s, opacity 0.2s;
         }
+        .btn:disabled { opacity: 0.65; cursor: not-allowed; }
 
         .btn-save { background-color: var(--tocawi-green); color: #ffffff; }
-        .btn-save:hover { background-color: var(--tocawi-green-hover); }
+        .btn-save:hover:not(:disabled) { background-color: var(--tocawi-green-hover); }
 
         .btn-add-another { background-color: var(--dark); color: #ffffff; font-size: 0.78rem; }
-        .btn-add-another:hover { background-color: #0f172a; }
+        .btn-add-another:hover:not(:disabled) { background-color: #0f172a; }
 
         .filter-bar {
             display: flex;
@@ -1746,6 +1748,7 @@
         let activeChallengeId = null;
         let challengePollTimer = null;
         let pendingActionAfterLogin = null;
+        let isSubmittingRecord = false;
 
         function escapeHtml(str) {
             return String(str || "")
@@ -1762,6 +1765,23 @@
             const hashBuffer = await crypto.subtle.digest("SHA-256", data);
             const hashArray = Array.from(new Uint8Array(hashBuffer));
             return hashArray.map(b => b.toString(16).padStart(2, "0")).join("").toLowerCase();
+        }
+
+        function setFormButtonsBusy(busy, labelOverride = null) {
+            isSubmittingRecord = busy;
+            const btnSubmit = document.getElementById("btnSubmit");
+            const btnAddAnother = document.getElementById("btnAddAnother");
+            const isEditing = Boolean(document.getElementById("editingId").value);
+
+            if (btnSubmit) {
+                btnSubmit.disabled = busy;
+                btnSubmit.textContent = busy
+                    ? (labelOverride || "Syncing & Awaiting Approval...")
+                    : (isEditing ? "Update Record" : "Save & Sync Record");
+            }
+            if (btnAddAnother) {
+                btnAddAnother.disabled = busy;
+            }
         }
 
         function setApprovalBanner(mode, text) {
@@ -1787,6 +1807,7 @@
             pendingActionAfterLogin = null;
             setApprovalBanner(null, "");
             setAuthModalBusy(false);
+            setFormButtonsBusy(false);
         }
 
         function setAuthModalBusy(busy) {
@@ -1833,6 +1854,11 @@
                 summary.textContent = `User: ${authSession.username} • SHA-256 active • Email YES/NO verified`;
                 btnLogin.textContent = "Re-Verify / Switch User";
                 btnLogout.classList.remove("hidden");
+
+                const recordedByInput = document.getElementById("recordedBy");
+                if (recordedByInput && !recordedByInput.value.trim()) {
+                    recordedByInput.value = authSession.displayName || authSession.username;
+                }
             } else {
                 badge.className = "auth-badge guest";
                 badge.innerHTML = `<i class="fa-solid fa-lock"></i> Sign In Required for Sync`;
@@ -1852,14 +1878,19 @@
                 return;
             }
 
-            cancelPendingChallenge();
+            if (challengePollTimer) {
+                clearTimeout(challengePollTimer);
+                challengePollTimer = null;
+            }
+            activeChallengeId = null;
             pendingAuthCallback = onComplete || null;
             setApprovalBanner("pending", "Sending request & dispatching YES/NO approval email to thetailsofcare@gmail.com...");
 
-            // Note: GAS web apps can return JSON or opaque responses depending on redirect/CORS;
-            // we use standard POST and fall back to polling if needed.
             fetch(GAS_WEB_APP_URL, {
                 method: "POST",
+                mode: "cors",
+                redirect: "follow",
+                cache: "no-store",
                 headers: { "Content-Type": "text/plain;charset=utf-8" },
                 body: JSON.stringify(payloadObj)
             })
@@ -1868,7 +1899,8 @@
                 try {
                     return JSON.parse(text);
                 } catch (e) {
-                    return { status: "error", message: "Unexpected backend response." };
+                    console.error("Non-JSON GAS response:", text);
+                    return { status: "error", message: "Unexpected backend response from Google Apps Script." };
                 }
             })
             .then((data) => {
@@ -1878,6 +1910,7 @@
                 console.error("Auth/Sync POST error:", err);
                 setApprovalBanner("denied", "Network/CORS error contacting GAS backend. Ensure GAS Web App is deployed to 'Anyone'.");
                 setAuthModalBusy(false);
+                setFormButtonsBusy(false);
                 if (pendingAuthCallback) {
                     const cb = pendingAuthCallback;
                     pendingAuthCallback = null;
@@ -1890,7 +1923,12 @@
             if (!challengeId || activeChallengeId !== challengeId) return;
 
             const pollUrl = `${GAS_WEB_APP_URL}?action=poll_challenge&challengeId=${encodeURIComponent(challengeId)}&_t=${Date.now()}`;
-            fetch(pollUrl)
+            fetch(pollUrl, {
+                method: "GET",
+                mode: "cors",
+                redirect: "follow",
+                cache: "no-store"
+            })
                 .then(res => res.json())
                 .then((data) => {
                     if (activeChallengeId !== challengeId) return;
@@ -1899,7 +1937,7 @@
                 .catch((err) => {
                     console.warn("Poll retry:", err);
                     if (activeChallengeId === challengeId) {
-                        challengePollTimer = setTimeout(() => pollChallengeUntilDecided(challengeId), 3000);
+                        challengePollTimer = setTimeout(() => pollChallengeUntilDecided(challengeId), 2500);
                     }
                 });
         }
@@ -1913,7 +1951,7 @@
                     "pending",
                     `⏳ Waiting for YES/NO answer at thetailsofcare@gmail.com (Challenge ${String(data.challengeId).slice(0, 8)}...). Please click YES or NO in the email.`
                 );
-                challengePollTimer = setTimeout(() => pollChallengeUntilDecided(data.challengeId), 2500);
+                challengePollTimer = setTimeout(() => pollChallengeUntilDecided(data.challengeId), 2000);
                 return;
             }
 
@@ -1923,18 +1961,24 @@
                 challengePollTimer = null;
             }
             setAuthModalBusy(false);
+            setFormButtonsBusy(false);
 
-            if (data.status === "success" && (data.approved === true || data.status === "success")) {
-                setApprovalBanner("approved", "✔ Approved via YES email confirmation!");
+            if (data.status === "success" || data.approved === true) {
+                setApprovalBanner("approved", "✔ Approved via YES email confirmation & synced!");
                 setTimeout(() => {
                     if (!activeChallengeId) setApprovalBanner(null, "");
-                }, 4000);
+                }, 4500);
                 if (pendingAuthCallback) {
                     const cb = pendingAuthCallback;
                     pendingAuthCallback = null;
-                    cb(data);
+                    cb(Object.assign({ status: "success" }, data));
                 }
             } else {
+                if (data.code === "UNAUTHORIZED") {
+                    authSession = null;
+                    sessionStorage.removeItem(AUTH_SESSION_KEY);
+                    updateAuthUI();
+                }
                 const msg = data.message || "Request denied or unauthorized.";
                 setApprovalBanner("denied", `✖ ${msg}`);
                 if (pendingAuthCallback) {
@@ -2534,7 +2578,11 @@
         function loadStickyFields() {
             const sticky = JSON.parse(localStorage.getItem(STICKY_KEY)) || {};
             if (sticky.vaccineBatchNo) document.getElementById("vaccineBatchNo").value = sticky.vaccineBatchNo;
-            if (sticky.recordedBy) document.getElementById("recordedBy").value = sticky.recordedBy;
+            if (sticky.recordedBy) {
+                document.getElementById("recordedBy").value = sticky.recordedBy;
+            } else if (authSession && (authSession.displayName || authSession.username)) {
+                document.getElementById("recordedBy").value = authSession.displayName || authSession.username;
+            }
         }
 
         function saveStickyFields() {
@@ -2547,13 +2595,17 @@
         function buildRecordFromForm(forceNewRecord = false) {
             const locVal = document.getElementById("location").value;
             const finalLocation = locVal === "OTHER" ? document.getElementById("customLocation").value.trim() : locVal;
-            const existingId = forceNewRecord ? "" : document.getElementById("editingId").value;
+            const existingId = forceNewRecord ? "" : document.getElementById("editingId").value.trim();
+            const existingRecord = existingId ? records.find(r => String(r.id) === String(existingId)) : null;
+
+            const recordedByVal = document.getElementById("recordedBy").value.trim()
+                || (authSession ? (authSession.displayName || authSession.username) : "");
 
             return {
                 id: existingId || generateRecordId(),
-                county: document.getElementById("formCounty").value,
-                subcounty: document.getElementById("subcounty").value,
-                ward: document.getElementById("ward").value,
+                county: document.getElementById("formCounty").value.trim(),
+                subcounty: document.getElementById("subcounty").value.trim(),
+                ward: document.getElementById("ward").value.trim(),
                 location: finalLocation,
                 villageLandmark: document.getElementById("villageLandmark").value.trim(),
                 ownerName: document.getElementById("ownerName").value.trim(),
@@ -2571,8 +2623,8 @@
                 sterilizationDate: document.getElementById("sterilizationDate").value.trim(),
                 sterilizationType: document.getElementById("sterilizationType").value.trim(),
                 sterilizationNotes: document.getElementById("sterilizationNotes").value.trim(),
-                recordedBy: document.getElementById("recordedBy").value.trim(),
-                createdAt: new Date().toISOString()
+                recordedBy: recordedByVal,
+                createdAt: existingRecord && existingRecord.createdAt ? existingRecord.createdAt : new Date().toISOString()
             };
         }
 
@@ -2595,14 +2647,15 @@
         }
 
         function commitRecordLocally(record, isEditing) {
-            deletedIds.delete(record.id);
-            if (isEditing) {
-                const idx = records.findIndex(r => r.id === record.id);
-                if (idx !== -1) records[idx] = record;
-                else records.unshift(record);
-                cancelEdit(false);
+            deletedIds.delete(String(record.id));
+            const idx = records.findIndex(r => String(r.id) === String(record.id));
+            if (idx !== -1) {
+                records[idx] = Object.assign({}, records[idx], record);
             } else {
                 records.unshift(record);
+            }
+            if (isEditing) {
+                cancelEdit(false);
             }
             ensureActiveCountyMatchesRecord(record);
             saveToStorage();
@@ -2610,17 +2663,28 @@
 
         document.getElementById("campaignForm").addEventListener("submit", function (e) {
             e.preventDefault();
-            const isEditing = Boolean(document.getElementById("editingId").value);
+            if (isSubmittingRecord) return;
+
+            const isEditing = Boolean(document.getElementById("editingId").value.trim());
             const record = buildRecordFromForm(false);
 
             const runSave = () => {
+                setFormButtonsBusy(true, isEditing ? "Updating Record..." : "Saving & Syncing...");
                 sendRecordToCloud(record, (resp) => {
+                    setFormButtonsBusy(false);
                     if (resp && resp.status === "success") {
                         commitRecordLocally(record, isEditing);
                         resetFullForm();
-                        document.getElementById("gpsMsg").textContent = "Approved via email & synced to cloud!";
+                        const gpsMsg = document.getElementById("gpsMsg");
+                        gpsMsg.textContent = isEditing
+                            ? `Approved & updated record for ${record.dogName}!`
+                            : `Approved & saved record for ${record.dogName}!`;
+                        gpsMsg.style.color = "var(--tocawi-green)";
+                        loadCloudData(activeCountyName);
                     } else {
-                        document.getElementById("gpsMsg").textContent = (resp && resp.message) || "Record not saved (denied or unauthorized).";
+                        const gpsMsg = document.getElementById("gpsMsg");
+                        gpsMsg.textContent = (resp && resp.message) || "Record not saved (denied or unauthorized).";
+                        gpsMsg.style.color = "var(--red)";
                     }
                 });
             };
@@ -2634,20 +2698,26 @@
         });
 
         function saveAndAddAnotherDog() {
+            if (isSubmittingRecord) return;
+
             const form = document.getElementById("campaignForm");
             if (!form.checkValidity()) {
                 form.reportValidity();
                 return;
             }
 
+            // Ensure "+ Save & Add Dog (Same Owner)" always creates a new dog record under the same owner/homestead
             document.getElementById("editingId").value = "";
             const record = buildRecordFromForm(true);
 
             const runSaveAnother = () => {
+                setFormButtonsBusy(true, "Saving Dog & Awaiting Approval...");
                 sendRecordToCloud(record, (resp) => {
+                    setFormButtonsBusy(false);
                     if (resp && resp.status === "success") {
                         commitRecordLocally(record, false);
 
+                        // Clear only dog-specific fields while preserving location, owner, GPS, batch, and officer
                         document.getElementById("dogName").value = "";
                         document.getElementById("dogDescription").value = "";
                         document.getElementById("certificateNo").value = "";
@@ -2659,10 +2729,15 @@
                         handleStatusChange();
 
                         document.getElementById("dogName").focus();
-                        document.getElementById("gpsMsg").textContent =
+                        const gpsMsg = document.getElementById("gpsMsg");
+                        gpsMsg.textContent =
                             `Approved & saved ${record.dogName}! Location, Owner, GPS, Batch & Officer kept; enter next dog details.`;
+                        gpsMsg.style.color = "var(--tocawi-green)";
+                        loadCloudData(activeCountyName);
                     } else {
-                        document.getElementById("gpsMsg").textContent = (resp && resp.message) || "Record not saved (denied or unauthorized).";
+                        const gpsMsg = document.getElementById("gpsMsg");
+                        gpsMsg.textContent = (resp && resp.message) || "Record not saved (denied or unauthorized).";
+                        gpsMsg.style.color = "var(--red)";
                     }
                 });
             };
@@ -2701,10 +2776,15 @@
             document.getElementById("syncStatus").textContent = `Syncing ${scopeLabel}...`;
 
             const url = (countyScope && countyScope !== "__ALL__")
-                ? `${GAS_WEB_APP_URL}?county=${encodeURIComponent(countyScope)}`
-                : GAS_WEB_APP_URL;
+                ? `${GAS_WEB_APP_URL}?county=${encodeURIComponent(countyScope)}&_t=${Date.now()}`
+                : `${GAS_WEB_APP_URL}?_t=${Date.now()}`;
 
-            fetch(url)
+            fetch(url, {
+                method: "GET",
+                mode: "cors",
+                redirect: "follow",
+                cache: "no-store"
+            })
                 .then(res => res.json())
                 .then(data => {
                     if (data && Array.isArray(data.records)) {
@@ -2748,7 +2828,7 @@
         }
 
         function startEdit(id) {
-            const rec = records.find(r => r.id === id);
+            const rec = records.find(r => String(r.id) === String(id));
             if (!rec) return;
 
             document.getElementById("editingId").value = rec.id;
@@ -2817,10 +2897,11 @@
                     },
                     (resp) => {
                         if (resp && resp.status === "success") {
-                            records = records.filter(r => r.id !== id);
+                            records = records.filter(r => String(r.id) !== String(id));
                             deletedIds.add(String(id));
-                            if (document.getElementById("editingId").value === id) cancelEdit();
+                            if (String(document.getElementById("editingId").value) === String(id)) cancelEdit();
                             saveToStorage();
+                            loadCloudData(activeCountyName);
                         }
                     }
                 );
